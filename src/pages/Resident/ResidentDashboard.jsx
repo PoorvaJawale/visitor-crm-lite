@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FiBell, FiLogOut, FiCheckCircle, FiXCircle } from 'react-icons/fi';
 import { playHomeownerAlert } from '../../utils/audio';
 import { supabase } from '../../supabaseClient';
+import { PanicButton } from '../../components/PanicButton';
 
 export const ResidentDashboard = () => {
   const navigate = useNavigate();
@@ -94,7 +95,9 @@ export const ResidentDashboard = () => {
         </div>
       </div>
 
-      <h3 style={{ marginBottom: 12, color: 'var(--text-muted)', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Pending Actions</h3>
+      <PanicButton flatNumber={resident.flat} />
+
+      <h3 style={{ marginTop: 24, marginBottom: 12, color: 'var(--text-muted)', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Pending Actions</h3>
 
       {notifications.length === 0 ? (
         <div className="card text-center" style={{ padding: '40px 20px', backgroundColor: 'transparent', border: '2px dashed #e5e7eb', boxShadow: 'none' }}>

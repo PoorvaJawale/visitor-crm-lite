@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiHome, FiList, FiClock, FiSearch } from 'react-icons/fi';
+import { FiHome, FiList, FiClock, FiSearch, FiPhoneCall } from 'react-icons/fi';
 import { supabase } from '../../supabaseClient';
 
 export const FlatsDirectory = () => {
@@ -68,17 +68,38 @@ export const FlatsDirectory = () => {
                 </div>
               </div>
               
-              <div style={{
-                backgroundColor: flat.occupancy_type === 'owner' ? 'rgba(13, 42, 106, 0.1)' : 'rgba(243, 112, 33, 0.15)',
-                color: flat.occupancy_type === 'owner' ? 'var(--primary-blue)' : 'var(--primary-orange)',
-                padding: '6px 14px',
-                borderRadius: '8px',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em'
-              }}>
-                {flat.occupancy_type}
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{
+                  backgroundColor: flat.occupancy_type === 'owner' ? 'rgba(13, 42, 106, 0.1)' : 'rgba(243, 112, 33, 0.15)',
+                  color: flat.occupancy_type === 'owner' ? 'var(--primary-blue)' : 'var(--primary-orange)',
+                  padding: '6px 14px',
+                  borderRadius: '8px',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}>
+                  {flat.occupancy_type}
+                </div>
+                <button 
+                  onClick={() => window.startWebRTCCall && window.startWebRTCCall(flat.flat_number)}
+                  style={{
+                    backgroundColor: 'var(--success-green)',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '8px',
+                    width: '32px',
+                    height: '32px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <FiPhoneCall size={16} />
+                </button>
               </div>
             </div>
           ))}

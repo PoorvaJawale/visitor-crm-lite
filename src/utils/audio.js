@@ -40,3 +40,22 @@ export const playGatekeeperAlert = (status) => {
     }
   } catch(e) { console.error("Audio playback prevented:", e); }
 };
+
+export const playOverstayAlarm = () => {
+  try {
+    // Repeated annoying beeps
+    for(let i=0; i<3; i++) {
+      setTimeout(() => playTone(800, 'square', 0.2, 0.4), i * 300);
+    }
+  } catch(e) { console.error("Audio playback prevented:", e); }
+};
+
+export const playPanicAlarm = () => {
+  try {
+    // Loud siren alternating high/low
+    for(let i=0; i<10; i++) {
+      setTimeout(() => playTone(880, 'square', 0.2, 0.8), i * 400); // High
+      setTimeout(() => playTone(440, 'square', 0.2, 0.8), (i * 400) + 200); // Low
+    }
+  } catch(e) { console.error("Audio playback prevented:", e); }
+};

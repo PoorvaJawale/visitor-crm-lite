@@ -1,0 +1,117 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { FiLogOut, FiClock, FiCheckCircle, FiHome, FiList, FiAlertTriangle } from 'react-icons/fi';
+import { supabase } from '../../supabaseClient';
+
+export const ActiveVisitors = () => {
+  const navigate = useNavigate();
+  const [activeVisitors, setActiveVisitors] = useState([]);
+
+  useEffect(() => {
+    const fetchActive = async () => {
+      const { data, error } = await supabase
+        .from('visitors')
+        .select('*')
+        .eq('status', 'approved')
+        .is('check_out_time', null)
+        .order('created_at', { ascending: false });
+
+      if (data) {
+        setActiveVisitors(data);
+      }
+    };
+
+    fetchActive();
+    const interval = setInterval(fetchActive, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleCheckout = async (id) => {
+    const { error } = await supabase
+      .from('visitors')
+      .update({ check_out_time: new Date().toISOString() })
+      .eq('id', id);
+    
+    if (!error) {
+      setActiveVisitors(prev => prev.filter(v => v.id !== id));
+    } else {
+      alert("Error checking out visitor");
+    }
+  };
+
+  const getOverstayStatus = (visitor) => {
+    if (visitor.purpose !== 'Delivery') return null;
+    const now = new Date();
+    const entry = new Date(visitor.created_at);
+    const diff = (now - entry) / 1000 / 60;
+    if (diff > 5) {
+      return (
+        <div style={{ color: 'var(--danger-red)', fontSize: '0.8rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
+          <FiAlertTriangle /> Overstay ({Math.floor(diff)} mins)
+        </div>
+      );
+    }
+    return null;
+  };
+
+  return (
+    <>
+      <div className="container animate-slide-up">
+        <div className="flex-between header">
+          <div>
+            <h1>Active Inside</h1>
+            <p>Visitors currently inside</p>
+          </div>
+        </div>
+
+        {activeVisitors.length === 0 ? (
+          <div className="card text-center" style={{ padding: '40px 20px', backgroundColor: 'transparent', border: 'none', boxShadow: 'none' }}>
+            <p style={{ color: 'var(--text-muted)' }}>No active visitors inside.</p>
+          </div>
+        ) : (
+          <div className="grid-list">
+            {activeVisitors.map(visitor => (
+              <div key={visitor.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                <div style={{ flex: 1 }}>
+                  <div className="flex-between" style={{ marginBottom: 4 }}>
+                    <h3 style={{ fontSize: '1.1rem', fontWeight: 600 }}>{visitor.name}</h3>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                      In: {new Date(visitor.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: 12 }}>
+                    Flat {visitor.flat_number} • {visitor.purpose}
+                  </div>
+                  <div className="flex-between">
+                    {getOverstayStatus(visitor)}
+                    <button 
+                      onClick={() => handleCheckout(visitor.id)}
+                      style={{ padding: '8px 16px', backgroundColor: 'var(--warning-yellow)', color: 'white', border: 'none', borderRadius: 8, fontWeight: 600, cursor: 'pointer', marginLeft: 'auto' }}
+                    >
+                      <FiLogOut style={{ marginRight: 6 }} /> Check Out
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="bottom-nav">
+        <div className="nav-item" onClick={() => navigate('/gatekeeper')}>
+          <FiList />
+          <span>Pending</span>
+        </div>
+        <div className="nav-item active">
+          <FiLogOut />
+          <span>Active</span>
+        </div>
+        <div className="nav-item" onClick={() => navigate('/gatekeeper/history')}>
+          <FiClock />
+          <span>History</span>
+        </div>
+      </div>
+    </>
+  );
+};
