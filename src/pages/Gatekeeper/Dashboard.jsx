@@ -9,6 +9,7 @@ export const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('pending');
   const [visitors, setVisitors] = useState([]);
   const [panicAlert, setPanicAlert] = useState(null);
+  const [shiftStarted, setShiftStarted] = useState(false);
   const prevStatusMap = useRef({});
 
   useEffect(() => {
@@ -39,7 +40,7 @@ export const Dashboard = () => {
           if (v.status === 'approved' && v.purpose === 'Delivery' && !v.check_out_time) {
             const entryTime = new Date(v.created_at);
             const diffMins = (now - entryTime) / 1000 / 60;
-            if (diffMins > 5) {
+            if (diffMins > 10) {
               import('../../utils/audio').then(({ playOverstayAlarm }) => {
                 playOverstayAlarm();
               });
@@ -108,22 +109,24 @@ export const Dashboard = () => {
     setPanicAlert(null);
   };
 
-  const filteredVisitors = visitors.filter(v => v.status === activeTab);
-
-  const formatTime = (isoString) => {
-    if (!isoString) return '';
-    const d = new Date(isoString);
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const getStatusBadge = (status) => {
-    switch(status) {
-      case 'pending': return <span className="status-badge status-pending"><FiClock /> Pending</span>;
-      case 'approved': return <span className="status-badge status-approved"><FiCheckCircle /> Approved</span>;
-      case 'rejected': return <span className="status-badge status-rejected"><FiXCircle /> Rejected</span>;
-      default: return null;
-    }
-  };
+  if (!shiftStarted) {
+    return (
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'var(--primary-blue)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'white', zIndex: 9999 }}>
+        <h1 style={{ marginBottom: 16 }}>Gatekeeper Station</h1>
+        <p style={{ marginBottom: 32, opacity: 0.8 }}>Start your shift to enable audio alarms & SOS signals.</p>
+        <button 
+          onClick={() => {
+            setShiftStarted(true);
+            // Play a silent or tiny tone to initialize the audio context securely
+            import('../../utils/audio').then(({ playGatekeeperAlert }) => playGatekeeperAlert('approve'));
+          }}
+          style={{ padding: '16px 32px', backgroundColor: 'var(--success-green)', color: 'white', borderRadius: 30, border: 'none', fontSize: '1.2rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 8px 16px rgba(0,0,0,0.2)' }}
+        >
+          <FiClock size={24} /> Start Shift
+        </button>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -162,6 +165,21 @@ export const Dashboard = () => {
               <FiLogOut size={24} />
             </button>
           </div>
+        </div>
+        
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 24 }}>
+          <button onClick={() => navigate('/gatekeeper/active-visitors')} style={{ backgroundColor: 'var(--success-green)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 16 }}>
+            <FiLogOut size={24} />
+            <span style={{ fontSize: '0.75rem' }}>Active</span>
+          </button>
+          <button onClick={() => navigate('/gatekeeper/helpers')} style={{ backgroundColor: 'var(--primary-blue)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 16 }}>
+            <FiUser size={24} />
+            <span style={{ fontSize: '0.75rem' }}>Staff</span>
+          </button>
+          <button onClick={() => navigate('/gatekeeper/vehicles')} style={{ backgroundColor: 'var(--warning-yellow)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 16 }}>
+            <FiTruck size={24} />
+            <span style={{ fontSize: '0.75rem' }}>Vehicles</span>
+          </button>
         </div>
 
         {/* Tabs */}

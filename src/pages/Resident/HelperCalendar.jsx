@@ -7,6 +7,8 @@ export const HelperCalendar = () => {
   const navigate = useNavigate();
   const [helpers, setHelpers] = useState([]);
   const [logs, setLogs] = useState([]);
+  const [showAdd, setShowAdd] = useState(false);
+  const [newHelper, setNewHelper] = useState({ name: '', role: 'Maid', phone: '' });
 
   const resident = {
     flat: localStorage.getItem('currentResidentFlat'),
@@ -46,6 +48,28 @@ export const HelperCalendar = () => {
     }
   };
 
+  const handleAddHelper = async (e) => {
+    e.preventDefault();
+    if (!newHelper.name) return;
+
+    const { error } = await supabase
+      .from('service_personnel')
+      .insert([{
+        name: newHelper.name,
+        role: newHelper.role,
+        phone: newHelper.phone,
+        flat_number: resident.flat
+      }]);
+
+    if (!error) {
+      setShowAdd(false);
+      setNewHelper({ name: '', role: 'Maid', phone: '' });
+      fetchData();
+    } else {
+      alert("Failed to add staff member.");
+    }
+  };
+
   const formatTime = (isoString) => {
     if (!isoString) return '--:--';
     return new Date(isoString).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -68,6 +92,41 @@ export const HelperCalendar = () => {
           <p style={{ margin: 0 }}>Daily Helpers & Maids</p>
         </div>
       </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+        <button className="btn-green" style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9rem', borderRadius: 20 }} onClick={() => setShowAdd(!showAdd)}>
+          + Add Staff
+        </button>
+      </div>
+
+      {showAdd && (
+        <div className="card" style={{ marginBottom: 24, border: '2px solid var(--primary-blue)' }}>
+          <h3 style={{ marginTop: 0, marginBottom: 16 }}>Register New Staff</h3>
+          <form onSubmit={handleAddHelper}>
+            <div className="input-group">
+              <label className="input-label">Full Name</label>
+              <input type="text" placeholder="e.g. Ramesh Kumar" value={newHelper.name} onChange={e => setNewHelper({...newHelper, name: e.target.value})} required />
+            </div>
+            <div className="input-group">
+              <label className="input-label">Role</label>
+              <select value={newHelper.role} onChange={e => setNewHelper({...newHelper, role: e.target.value})}>
+                <option>Maid</option>
+                <option>Driver</option>
+                <option>Cook</option>
+                <option>Nanny</option>
+              </select>
+            </div>
+            <div className="input-group">
+              <label className="input-label">Phone Number (Optional)</label>
+              <input type="tel" placeholder="10-digit number" value={newHelper.phone} onChange={e => setNewHelper({...newHelper, phone: e.target.value})} />
+            </div>
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button type="submit" className="btn-green" style={{ flex: 1, padding: 12 }}>Save Staff</button>
+              <button type="button" onClick={() => setShowAdd(false)} className="btn-outline" style={{ flex: 1, padding: 12 }}>Cancel</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       <div style={{ marginBottom: 24, display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 8 }}>
         {helpers.map(h => (

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiBell, FiLogOut, FiCheckCircle, FiXCircle } from 'react-icons/fi';
+import { FiBell, FiLogOut, FiCheckCircle, FiXCircle, FiPhoneCall, FiUsers, FiTruck } from 'react-icons/fi';
 import { playHomeownerAlert } from '../../utils/audio';
 import { supabase } from '../../supabaseClient';
 import { PanicButton } from '../../components/PanicButton';
@@ -84,6 +84,21 @@ export const ResidentDashboard = () => {
         </div>
         <button onClick={handleLogout} style={{ padding: '8px 12px', background: 'transparent', color: 'var(--text-muted)' }}>
           <FiLogOut size={24} />
+        </button>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 24 }}>
+        <button onClick={() => window.startWebRTCCall && window.startWebRTCCall('gatekeeper')} style={{ backgroundColor: 'var(--success-green)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 16 }}>
+          <FiPhoneCall size={24} />
+          <span style={{ fontSize: '0.75rem' }}>Call Gate</span>
+        </button>
+        <button onClick={() => navigate('/resident/helpers')} style={{ backgroundColor: 'var(--primary-blue)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 16 }}>
+          <FiUsers size={24} />
+          <span style={{ fontSize: '0.75rem' }}>Staff</span>
+        </button>
+        <button onClick={() => navigate('/resident/vehicles')} style={{ backgroundColor: 'var(--warning-yellow)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 16 }}>
+          <FiTruck size={24} />
+          <span style={{ fontSize: '0.75rem' }}>Vehicles</span>
         </button>
       </div>
 
@@ -172,6 +187,8 @@ export const ResidentDashboard = () => {
           ))}
         </div>
       )}
+
+      <PanicButton flatNumber={resident.flat} />
     </div>
   );
 };

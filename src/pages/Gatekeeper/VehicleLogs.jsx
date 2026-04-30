@@ -93,7 +93,7 @@ export const VehicleLogs = () => {
                 <div style={{ flex: 1 }}>
                   <h3 style={{ fontSize: '1.2rem', fontWeight: 700, margin: '0 0 4px', letterSpacing: '0.05em' }}>{vehicle.vehicle_number}</h3>
                   <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>
-                    {vehicle.type} • Flat {vehicle.flat_number}
+                    {vehicle.type} • Flat {vehicle.flat_number} {vehicle.parking_number ? `• Spot: ${vehicle.parking_number}` : ''}
                   </p>
                 </div>
                 <div>

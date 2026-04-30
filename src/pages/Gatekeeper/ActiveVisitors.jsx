@@ -44,10 +44,10 @@ export const ActiveVisitors = () => {
     const now = new Date();
     const entry = new Date(visitor.created_at);
     const diff = (now - entry) / 1000 / 60;
-    if (diff > 5) {
+    if (diff > 10) {
       return (
-        <div style={{ color: 'var(--danger-red)', fontSize: '0.8rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 4 }}>
-          <FiAlertTriangle /> Overstay ({Math.floor(diff)} mins)
+        <div style={{ color: 'var(--danger-red)', fontSize: '0.8rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 4, backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '4px 8px', borderRadius: '12px' }}>
+          <FiAlertTriangle /> TIME'S UP! ({Math.floor(diff)} mins)
         </div>
       );
     }

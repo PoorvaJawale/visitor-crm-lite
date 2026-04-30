@@ -7,6 +7,7 @@ export const HelperLogs = () => {
   const navigate = useNavigate();
   const [helpers, setHelpers] = useState([]);
   const [attendance, setAttendance] = useState({});
+  const [historicalLogs, setHistoricalLogs] = useState([]);
 
   useEffect(() => {
     const fetchHelpers = async () => {
@@ -28,6 +29,18 @@ export const HelperLogs = () => {
           attMap[log.personnel_id] = log;
         });
         setAttendance(attMap);
+      }
+
+      // Fetch last 7 days of logs for the calendar dots
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+      const { data: histData } = await supabase
+        .from('attendance_logs')
+        .select('*')
+        .gte('date', sevenDaysAgo.toISOString().split('T')[0]);
+      
+      if (histData) {
+        setHistoricalLogs(histData);
       }
     };
     fetchHelpers();
@@ -73,32 +86,58 @@ export const HelperLogs = () => {
             const isCheckedOut = log && log.check_out;
 
             return (
-              <div key={helper.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <div style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'var(--primary-blue)', display: 'flex', justifyContent: 'center', alignItems: 'center', color: 'white' }}>
-                  <FiUsers size={24} />
+              <div key={helper.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'var(--primary-blue)', display: 'flex', justifyContent: 'center', alignItems: 'center', color: 'white' }}>
+                    <FiUsers size={24} />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <h3 style={{ fontSize: '1.1rem', fontWeight: 600, margin: '0 0 4px' }}>{helper.name}</h3>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>
+                      {helper.role} • Flat {helper.flat_number}
+                    </p>
+                  </div>
+                  <div>
+                    {!log && (
+                      <button onClick={() => handleCheckIn(helper.id)} className="btn-green" style={{ padding: '8px 16px', borderRadius: 8 }}>
+                        Check In
+                      </button>
+                    )}
+                    {isCheckedIn && (
+                      <button onClick={() => handleCheckOut(helper.id, log.id)} style={{ padding: '8px 16px', backgroundColor: 'var(--warning-yellow)', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}>
+                        Check Out
+                      </button>
+                    )}
+                    {isCheckedOut && (
+                      <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                        <FiCheck color="var(--success-green)" /> Done
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div style={{ flex: 1 }}>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 600, margin: '0 0 4px' }}>{helper.name}</h3>
-                  <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>
-                    {helper.role} • Flat {helper.flat_number}
-                  </p>
-                </div>
-                <div>
-                  {!log && (
-                    <button onClick={() => handleCheckIn(helper.id)} className="btn-green" style={{ padding: '8px 16px', borderRadius: 8 }}>
-                      Check In
-                    </button>
-                  )}
-                  {isCheckedIn && (
-                    <button onClick={() => handleCheckOut(helper.id, log.id)} style={{ padding: '8px 16px', backgroundColor: 'var(--warning-yellow)', color: 'white', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}>
-                      Check Out
-                    </button>
-                  )}
-                  {isCheckedOut && (
-                    <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                      <FiCheck color="var(--success-green)" /> Done
-                    </span>
-                  )}
+
+                {/* 7-Day Calendar Dots */}
+                <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', gap: 6, marginTop: 8, paddingTop: 12, borderTop: '1px solid #f3f4f6' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginRight: 4 }}>Past 7 Days:</span>
+                  {[...Array(7)].map((_, i) => {
+                    const d = new Date();
+                    d.setDate(d.getDate() - (6 - i));
+                    const dateStr = d.toISOString().split('T')[0];
+                    const wasPresent = historicalLogs.some(l => l.personnel_id === helper.id && l.date === dateStr);
+                    return (
+                      <div 
+                        key={i} 
+                        title={dateStr}
+                        style={{
+                          width: 12, 
+                          height: 12, 
+                          borderRadius: 6, 
+                          backgroundColor: wasPresent ? 'var(--success-green)' : 'var(--danger-red)',
+                          opacity: wasPresent ? 1 : 0.4
+                        }} 
+                      />
+                    );
+                  })}
                 </div>
               </div>
             );

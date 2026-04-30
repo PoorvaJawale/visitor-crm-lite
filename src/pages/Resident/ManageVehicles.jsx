@@ -7,7 +7,7 @@ export const ManageVehicles = () => {
   const navigate = useNavigate();
   const [vehicles, setVehicles] = useState([]);
   const [showAdd, setShowAdd] = useState(false);
-  const [newVehicle, setNewVehicle] = useState({ vehicle_number: '', type: 'Car' });
+  const [newVehicle, setNewVehicle] = useState({ vehicle_number: '', type: 'Car', parking_number: '' });
 
   const resident = {
     flat: localStorage.getItem('currentResidentFlat'),
@@ -39,12 +39,13 @@ export const ManageVehicles = () => {
       .insert([{ 
         vehicle_number: newVehicle.vehicle_number.toUpperCase(), 
         type: newVehicle.type,
+        parking_number: newVehicle.parking_number.toUpperCase(),
         flat_number: resident.flat 
       }]);
       
     if (!error) {
       setShowAdd(false);
-      setNewVehicle({ vehicle_number: '', type: 'Car' });
+      setNewVehicle({ vehicle_number: '', type: 'Car', parking_number: '' });
       fetchVehicles();
     } else {
       alert("Failed to add vehicle. Ensure plate number is unique.");
@@ -103,6 +104,15 @@ export const ManageVehicles = () => {
                 <option>Commercial</option>
               </select>
             </div>
+            <div className="input-group">
+              <label className="input-label">Parking Spot Number (Optional)</label>
+              <input 
+                type="text" 
+                placeholder="E.g. P-14" 
+                value={newVehicle.parking_number}
+                onChange={e => setNewVehicle({...newVehicle, parking_number: e.target.value})}
+              />
+            </div>
             <div style={{ display: 'flex', gap: 12 }}>
               <button type="submit" className="btn-green" style={{ flex: 1, padding: 12 }}>Save</button>
               <button type="button" onClick={() => setShowAdd(false)} className="btn-outline" style={{ flex: 1, padding: 12 }}>Cancel</button>
@@ -120,7 +130,7 @@ export const ManageVehicles = () => {
             <div style={{ flex: 1 }}>
               <h3 style={{ fontSize: '1.2rem', fontWeight: 700, margin: '0 0 4px', letterSpacing: '0.05em' }}>{v.vehicle_number}</h3>
               <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>
-                {v.type}
+                {v.type} {v.parking_number ? `• Spot: ${v.parking_number}` : ''}
               </p>
             </div>
             <button onClick={() => handleDelete(v.id)} style={{ background: 'transparent', border: 'none', color: 'var(--danger-red)', cursor: 'pointer', padding: 8 }}>
