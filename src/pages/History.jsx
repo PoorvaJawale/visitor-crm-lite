@@ -38,9 +38,18 @@ export const History = () => {
   return (
     <>
       <div className="container animate-slide-up">
-        <div className="flex-between header">
+        <div className="flex-between header" style={{ alignItems: 'center', display: 'flex' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <h1 style={{ margin: 0 }}>Global History</h1>
+            <button 
+              onClick={() => navigate('/gatekeeper')} 
+              style={{ background: 'transparent', border: 'none', color: 'var(--text-main)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '8px 0' }}
+              title="Back to Dashboard"
+            >
+              <FiArrowLeft size={24} />
+            </button>
+            <div>
+              <h1 style={{ margin: 0, fontSize: '1.8rem' }}>Global History</h1>
+            </div>
           </div>
         </div>
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiHome, FiList, FiClock, FiSearch, FiPhoneCall } from 'react-icons/fi';
+import { FiHome, FiList, FiClock, FiSearch, FiPhoneCall, FiArrowLeft } from 'react-icons/fi';
 import { supabase } from '../../supabaseClient';
 
 export const FlatsDirectory = () => {
@@ -35,10 +35,19 @@ export const FlatsDirectory = () => {
   return (
     <>
       <div className="container animate-slide-up">
-        <div className="flex-between header">
-          <div>
-            <h1>Directory</h1>
-            <p>All Flats & Residents</p>
+        <div className="flex-between header" style={{ alignItems: 'center', display: 'flex' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button 
+              onClick={() => navigate('/gatekeeper')} 
+              style={{ background: 'transparent', border: 'none', color: 'var(--text-main)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '8px 0' }}
+              title="Back to Dashboard"
+            >
+              <FiArrowLeft size={24} />
+            </button>
+            <div>
+              <h1 style={{ margin: 0, fontSize: '1.8rem' }}>Directory</h1>
+              <p style={{ margin: 0 }}>All Flats & Residents</p>
+            </div>
           </div>
         </div>
 
