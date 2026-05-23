@@ -4,7 +4,7 @@ import {
   FiBell, FiLogOut, FiCheckCircle, FiXCircle, FiPhoneCall, 
   FiUsers, FiTruck, FiShield, FiPlus, FiSearch, FiFlag, 
   FiFileText, FiTag, FiBriefcase, FiCornerDownRight, 
-  FiGlobe, FiShare2, FiGrid, FiTrash2, FiAlertCircle 
+  FiGlobe, FiShare2, FiGrid, FiTrash2, FiAlertCircle, FiHome 
 } from 'react-icons/fi';
 import { playHomeownerAlert } from '../../utils/audio';
 import { supabase } from '../../supabaseClient';
@@ -70,6 +70,14 @@ export const ResidentDashboard = () => {
   const [neighbors, setNeighbors] = useState([]);
   const [neighborSearch, setNeighborSearch] = useState('');
 
+  // Vehicles State
+  const [vehicles, setVehicles] = useState([]);
+  const [showAddVehicle, setShowAddVehicle] = useState(false);
+  const [vehicleNumber, setVehicleNumber] = useState('');
+  const [vehicleType, setVehicleType] = useState('Car');
+  const [parkingNumber, setParkingNumber] = useState('');
+  const [isVehicleSubmitting, setIsVehicleSubmitting] = useState(false);
+
   const prevPendingIds = useRef(new Set());
 
   // Load User and Properties
@@ -118,6 +126,7 @@ export const ResidentDashboard = () => {
     fetchComplaints();
     fetchNeighbors();
     fetchNotifications();
+    fetchVehicles();
 
     // Set polling interval
     const interval = setInterval(() => {
@@ -125,10 +134,11 @@ export const ResidentDashboard = () => {
       fetchPreApprovals();
       fetchComplaints();
       fetchNotifications();
+      fetchVehicles();
     }, 4000);
 
     return () => clearInterval(interval);
-  }, [resident.flatId, resident.societyId]);
+  }, [resident.flatId, resident.societyId, resident.flat]);
 
   const fetchSocieties = async () => {
     try {
@@ -225,6 +235,59 @@ export const ResidentDashboard = () => {
       .order('created_at', { ascending: false })
       .limit(10);
     if (data) setNotifications(data);
+  };
+
+  const fetchVehicles = async () => {
+    if (!resident.flat) return;
+    const { data } = await supabase
+      .from('vehicles')
+      .select('*')
+      .eq('flat_number', resident.flat);
+    if (data) setVehicles(data);
+  };
+
+  const handleVehicleSubmit = async (e) => {
+    e.preventDefault();
+    if (!vehicleNumber) return;
+
+    setIsVehicleSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from('vehicles')
+        .insert([{
+          vehicle_number: vehicleNumber.toUpperCase().trim(),
+          type: vehicleType,
+          parking_number: parkingNumber.toUpperCase().trim() || null,
+          flat_number: resident.flat
+        }]);
+
+      if (error) throw error;
+
+      alert("Vehicle registered successfully!");
+      setVehicleNumber('');
+      setParkingNumber('');
+      setShowAddVehicle(false);
+      fetchVehicles();
+    } catch(err) {
+      alert("Failed to register vehicle. Ensure the plate number is unique.");
+    } finally {
+      setIsVehicleSubmitting(false);
+    }
+  };
+
+  const handleDeleteVehicle = async (id) => {
+    if (window.confirm("Are you sure you want to remove this vehicle?")) {
+      try {
+        const { error } = await supabase
+          .from('vehicles')
+          .delete()
+          .eq('id', id);
+        if (error) throw error;
+        fetchVehicles();
+      } catch (err) {
+        alert("Failed to remove vehicle: " + err.message);
+      }
+    }
   };
 
   // Auth & Session Management
@@ -660,6 +723,12 @@ export const ResidentDashboard = () => {
           🎫 Pre-Approve
         </button>
         <button 
+          onClick={() => setActiveSubTab('vehicles')} 
+          style={{ flex: '1 0 auto', padding: '10px 16px', backgroundColor: activeSubTab === 'vehicles' ? 'var(--primary-blue)' : '#e2e8f0', color: activeSubTab === 'vehicles' ? 'white' : 'var(--text-main)', borderRadius: 20 }}
+        >
+          🚗 My Vehicles
+        </button>
+        <button 
           onClick={() => setActiveSubTab('notices')} 
           style={{ flex: '1 0 auto', padding: '10px 16px', backgroundColor: activeSubTab === 'notices' ? 'var(--primary-blue)' : '#e2e8f0', color: activeSubTab === 'notices' ? 'white' : 'var(--text-main)', borderRadius: 20 }}
         >
@@ -971,6 +1040,103 @@ export const ResidentDashboard = () => {
                           </div>
                         </div>
                       )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ==================== SUB-TAB: MY VEHICLES ==================== */}
+      {activeSubTab === 'vehicles' && (
+        <div className="animate-slide-up">
+          <div className="flex-between" style={{ marginBottom: 16 }}>
+            <h2 style={{ fontSize: '1.2rem', color: 'var(--primary-blue)', fontWeight: 800 }}>Registered Vehicles</h2>
+            <button 
+              onClick={() => setShowAddVehicle(!showAddVehicle)}
+              style={{ backgroundColor: 'var(--primary-orange)', color: 'white', borderRadius: 20, display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px' }}
+            >
+              <FiPlus /> {showAddVehicle ? 'View Vehicles' : 'Add Vehicle'}
+            </button>
+          </div>
+
+          {showAddVehicle ? (
+            <div className="card animate-slide-up" style={{ padding: 20, border: '2px solid var(--primary-blue)' }}>
+              <h3 style={{ fontSize: '1.1rem', marginBottom: 16, color: 'var(--primary-blue)', fontWeight: 800 }}>Register a New Vehicle</h3>
+              <form onSubmit={handleVehicleSubmit}>
+                <div className="input-group">
+                  <label className="input-label">Vehicle Plate Number</label>
+                  <input 
+                    type="text" 
+                    placeholder="E.g. MH 12 AB 1234" 
+                    value={vehicleNumber}
+                    onChange={e => setVehicleNumber(e.target.value.toUpperCase())}
+                    required
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <div className="input-group">
+                    <label className="input-label">Vehicle Type</label>
+                    <select 
+                      value={vehicleType}
+                      onChange={e => setVehicleType(e.target.value)}
+                      style={{ appearance: 'none', backgroundColor: '#f8fbfa' }}
+                    >
+                      <option value="Car">🚗 Car</option>
+                      <option value="Two-Wheeler">🛵 Two-Wheeler</option>
+                      <option value="Commercial">🚛 Commercial / Other</option>
+                    </select>
+                  </div>
+
+                  <div className="input-group">
+                    <label className="input-label">Parking Spot Number (Optional)</label>
+                    <input 
+                      type="text" 
+                      placeholder="E.g. P-14" 
+                      value={parkingNumber}
+                      onChange={e => setParkingNumber(e.target.value.toUpperCase())}
+                    />
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
+                  <button type="submit" disabled={isVehicleSubmitting} className="btn-green" style={{ flex: 1, padding: 12 }}>
+                    {isVehicleSubmitting ? 'Registering...' : '💾 Save Vehicle'}
+                  </button>
+                  <button type="button" onClick={() => setShowAddVehicle(false)} className="btn-outline" style={{ flex: 1, padding: 12 }}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          ) : (
+            <div>
+              {vehicles.length === 0 ? (
+                <div className="card text-center" style={{ padding: '40px 20px', border: '2px dashed #cbd5e1', boxShadow: 'none', backgroundColor: 'transparent' }}>
+                  <p style={{ color: 'var(--text-muted)' }}>No vehicles registered yet. Add your vehicles to allow seamless automated gate logs!</p>
+                </div>
+              ) : (
+                <div className="grid-list">
+                  {vehicles.map(v => (
+                    <div key={v.id} className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: 16 }}>
+                      <div style={{ width: 48, height: 48, borderRadius: 8, backgroundColor: 'rgba(13, 42, 106, 0.05)', display: 'flex', justifyContent: 'center', alignItems: 'center', color: 'var(--primary-blue)' }}>
+                        <FiTruck size={24} />
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: '0 0 4px', letterSpacing: '0.05em', color: 'var(--text-main)' }}>{v.vehicle_number}</h3>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0 }}>
+                          {v.type} {v.parking_number ? `• Spot: ${v.parking_number}` : ''}
+                        </p>
+                      </div>
+                      <button 
+                        onClick={() => handleDeleteVehicle(v.id)} 
+                        style={{ background: 'transparent', border: 'none', color: 'var(--danger-red)', cursor: 'pointer', padding: 8 }}
+                      >
+                        <FiTrash2 size={20} />
+                      </button>
                     </div>
                   ))}
                 </div>

@@ -11,7 +11,7 @@ import { supabase } from '../../supabaseClient';
 export const Dashboard = () => {
   const navigate = useNavigate();
   
-  // Dashboard Tabs: 'arrivals' | 'preapprovals' | 'complaints'
+  // Dashboard Tabs: 'arrivals' | 'preapprovals' | 'complaints' | 'notices'
   const [activeMainTab, setActiveMainTab] = useState('arrivals');
   const [activeArrivalsTab, setActiveArrivalsTab] = useState('pending'); // 'pending' | 'approved' | 'rejected'
   
@@ -34,10 +34,25 @@ export const Dashboard = () => {
   const [compResponseInput, setCompResponseInput] = useState('');
   const [isCompSubmitting, setIsCompSubmitting] = useState(false);
 
+  // Notices Section
+  const [notices, setNotices] = useState([]);
+  const [societies, setSocieties] = useState([]);
+  const [showAddNotice, setShowAddNotice] = useState(false);
+  const [noticeTitle, setNoticeTitle] = useState('');
+  const [noticeCategory, setNoticeCategory] = useState('Society announcements');
+  const [noticeContent, setNoticeContent] = useState('');
+  const [noticeIsPinned, setNoticeIsPinned] = useState(false);
+  const [selectedNoticeSocietyId, setSelectedNoticeSocietyId] = useState('');
+  const [isNoticeSubmitting, setIsNoticeSubmitting] = useState(false);
+  const [noticeSearch, setNoticeSearch] = useState('');
+  const [noticeFilterCategory, setNoticeFilterCategory] = useState('All');
+
   useEffect(() => {
     fetchVisitors();
     fetchPreApprovals();
     fetchComplaints();
+    fetchNotices();
+    fetchSocieties();
 
     // Aggressive Polling
     const interval = setInterval(() => {
@@ -45,6 +60,7 @@ export const Dashboard = () => {
       checkPanicAlerts();
       fetchPreApprovals();
       fetchComplaints();
+      fetchNotices();
     }, 3000);
 
     const checkPanicAlerts = async () => {
@@ -65,6 +81,77 @@ export const Dashboard = () => {
 
     return () => clearInterval(interval);
   }, []);
+
+  const fetchNotices = async () => {
+    const { data } = await supabase
+      .from('notices')
+      .select('*, societies(name)')
+      .order('is_pinned', { ascending: false })
+      .order('created_at', { ascending: false });
+    if (data) setNotices(data);
+  };
+
+  const fetchSocieties = async () => {
+    const { data } = await supabase
+      .from('societies')
+      .select('*')
+      .order('name');
+    if (data) {
+      setSocieties(data);
+      if (data.length > 0) {
+        setSelectedNoticeSocietyId(data[0].id);
+      }
+    }
+  };
+
+  const handleNoticeSubmit = async (e) => {
+    e.preventDefault();
+    if (!noticeTitle || !noticeContent || !selectedNoticeSocietyId) {
+      alert("Title, Content and Target Society are required.");
+      return;
+    }
+    
+    setIsNoticeSubmitting(true);
+    try {
+      const { error } = await supabase
+        .from('notices')
+        .insert([{
+          society_id: selectedNoticeSocietyId,
+          title: noticeTitle,
+          content: noticeContent,
+          category: noticeCategory,
+          is_pinned: noticeIsPinned
+        }]);
+        
+      if (error) throw error;
+      
+      alert("Notice successfully published!");
+      setNoticeTitle('');
+      setNoticeContent('');
+      setNoticeIsPinned(false);
+      setShowAddNotice(false);
+      fetchNotices();
+    } catch(err) {
+      alert("Failed to publish notice: " + err.message);
+    } finally {
+      setIsNoticeSubmitting(false);
+    }
+  };
+
+  const handleDeleteNotice = async (id) => {
+    if (window.confirm("Are you sure you want to delete this notice?")) {
+      try {
+        const { error } = await supabase
+          .from('notices')
+          .delete()
+          .eq('id', id);
+        if (error) throw error;
+        fetchNotices();
+      } catch (err) {
+        alert("Failed to delete notice: " + err.message);
+      }
+    }
+  };
 
   const fetchVisitors = async () => {
     const { data } = await supabase
@@ -285,25 +372,36 @@ export const Dashboard = () => {
     <>
       {/* SOS Signal Banner */}
       {panicAlert && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(239, 68, 68, 0.95)', zIndex: 9999, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'white', padding: 20 }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(239, 68, 68, 0.98)', zIndex: 9999, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'white', padding: 20 }}>
           <FiAlertTriangle size={80} color="white" style={{ marginBottom: 24, animation: 'pulse 1s infinite' }} />
-          <h1 style={{ fontSize: '2.5rem', marginBottom: 8 }}>EMERGENCY</h1>
-          <h2 style={{ fontSize: '2rem', marginBottom: 24 }}>Flat {panicAlert.flat_number}</h2>
+          <h1 style={{ fontSize: '3rem', fontWeight: 900, marginBottom: 8, letterSpacing: '0.05em' }}>⚠️ EMERGENCY SOS ⚠️</h1>
+          <h2 style={{ fontSize: '2.5rem', fontWeight: 800, marginBottom: 24, backgroundColor: 'rgba(255,255,255,0.2)', padding: '8px 24px', borderRadius: 12 }}>Flat {panicAlert.flat_number}</h2>
           
-          <a 
-            href={`https://www.google.com/maps/search/?api=1&query=${panicAlert.latitude},${panicAlert.longitude}`} 
-            target="_blank" 
-            rel="noreferrer"
-            style={{ padding: '16px 32px', backgroundColor: 'white', color: 'var(--danger-red)', borderRadius: 30, textDecoration: 'none', fontWeight: 700, fontSize: '1.2rem', marginBottom: 24 }}
-          >
-            View Live Location
-          </a>
+          {panicAlert.latitude === 0 && panicAlert.longitude === 0 ? (
+            <div style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: 32, padding: '16px 24px', border: '2px dashed white', borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.2)', maxWidth: 480, textAlign: 'center' }}>
+              📍 Location: Inside Residence<br />
+              <span style={{ fontSize: '0.9rem', fontWeight: 500, opacity: 0.8 }}>(Device GPS coordinates not shared by resident)</span>
+            </div>
+          ) : (
+            <a 
+              href={`https://www.google.com/maps/search/?api=1&query=${panicAlert.latitude},${panicAlert.longitude}`} 
+              target="_blank" 
+              rel="noreferrer"
+              style={{ padding: '16px 32px', backgroundColor: 'white', color: 'var(--danger-red)', borderRadius: 30, textDecoration: 'none', fontWeight: 800, fontSize: '1.2rem', marginBottom: 32, boxShadow: '0 8px 24px rgba(0,0,0,0.2)', transition: 'transform 0.2s' }}
+              onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'}
+              onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
+            >
+              📍 View Live GPS Location
+            </a>
+          )}
           
           <button 
             onClick={dismissPanicAlert}
-            style={{ padding: '12px 24px', backgroundColor: 'transparent', border: '2px solid white', color: 'white', borderRadius: 8, fontSize: '1rem', fontWeight: 600, cursor: 'pointer' }}
+            style={{ padding: '14px 28px', backgroundColor: 'transparent', border: '2px solid white', color: 'white', borderRadius: 8, fontSize: '1.05rem', fontWeight: 700, cursor: 'pointer', transition: 'var(--transition)' }}
+            onMouseEnter={e => e.currentTarget.style.backgroundColor = 'white', e.currentTarget.style.color = 'var(--danger-red)'}
+            onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent', e.currentTarget.style.color = 'white'}
           >
-            Mark as Resolved
+            Mark Alert as Resolved
           </button>
         </div>
       )}
@@ -311,35 +409,36 @@ export const Dashboard = () => {
       <div className="container animate-slide-up" style={{ paddingBottom: '90px' }}>
         
         {/* Main Station Header */}
-        <div className="flex-between header" style={{ borderBottom: '1px solid #e5e7eb', paddingBottom: 16 }}>
-          <div>
-            <h1>Gatekeeper Dashboard</h1>
-            <p>Main Security Station • Active Shift</p>
-          </div>
-          <button onClick={() => navigate('/resident')} style={{ padding: '8px 12px', background: 'transparent', color: 'var(--text-muted)' }} title="Switch to Resident">
-            <FiHome size={24} />
-          </button>
+        <div className="header" style={{ borderBottom: '1px solid #e5e7eb', paddingBottom: 16 }}>
+          <h1>Gatekeeper Dashboard</h1>
+          <p>Main Security Station • Active Shift</p>
         </div>
         
         {/* Sub-navigation tabs */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, margin: '16px 0 24px 0' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, margin: '16px 0 24px 0' }}>
           <button 
             onClick={() => { setActiveMainTab('arrivals'); }} 
-            style={{ backgroundColor: activeMainTab === 'arrivals' ? 'var(--primary-blue)' : '#e2e8f0', color: activeMainTab === 'arrivals' ? 'white' : 'var(--text-main)', borderRadius: 8, padding: 12 }}
+            style={{ backgroundColor: activeMainTab === 'arrivals' ? 'var(--primary-blue)' : '#e2e8f0', color: activeMainTab === 'arrivals' ? 'white' : 'var(--text-main)', borderRadius: 8, padding: '10px 4px', fontSize: '0.8rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
           >
-            📋 Live Arrivals
+            📋 Arrivals
           </button>
           <button 
             onClick={() => { setActiveMainTab('preapprovals'); }} 
-            style={{ backgroundColor: activeMainTab === 'preapprovals' ? 'var(--primary-blue)' : '#e2e8f0', color: activeMainTab === 'preapprovals' ? 'white' : 'var(--text-main)', borderRadius: 8, padding: 12 }}
+            style={{ backgroundColor: activeMainTab === 'preapprovals' ? 'var(--primary-blue)' : '#e2e8f0', color: activeMainTab === 'preapprovals' ? 'white' : 'var(--text-main)', borderRadius: 8, padding: '10px 4px', fontSize: '0.8rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
           >
-            🎫 Passes & Parcels
+            🎫 Passes
           </button>
           <button 
             onClick={() => { setActiveMainTab('complaints'); }} 
-            style={{ backgroundColor: activeMainTab === 'complaints' ? 'var(--primary-blue)' : '#e2e8f0', color: activeMainTab === 'complaints' ? 'white' : 'var(--text-main)', borderRadius: 8, padding: 12 }}
+            style={{ backgroundColor: activeMainTab === 'complaints' ? 'var(--primary-blue)' : '#e2e8f0', color: activeMainTab === 'complaints' ? 'white' : 'var(--text-main)', borderRadius: 8, padding: '10px 4px', fontSize: '0.8rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
           >
-            🔧 Complaints
+            🔧 Issues
+          </button>
+          <button 
+            onClick={() => { setActiveMainTab('notices'); }} 
+            style={{ backgroundColor: activeMainTab === 'notices' ? 'var(--primary-blue)' : '#e2e8f0', color: activeMainTab === 'notices' ? 'white' : 'var(--text-main)', borderRadius: 8, padding: '10px 4px', fontSize: '0.8rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+          >
+            📢 Notices
           </button>
         </div>
 
@@ -416,11 +515,11 @@ export const Dashboard = () => {
               )}
             </div>
 
-            {/* Floating Add Visitor Button */}
-            <div style={{ position: 'fixed', bottom: 85, left: 0, right: 0, padding: '0 20px', display: 'flex', justifyContent: 'center', zIndex: 10, pointerEvents: 'none' }}>
+            {/* Static Add Visitor Button at the bottom of arrivals tab */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24, marginBottom: 12 }}>
               <button 
                 className="btn-green btn-large" 
-                style={{ maxWidth: 440, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, pointerEvents: 'auto', borderRadius: 30, boxShadow: '0 8px 30px rgba(243,112,33,0.3)' }}
+                style={{ maxWidth: 440, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, borderRadius: 30, boxShadow: '0 4px 14px rgba(243,112,33,0.2)' }}
                 onClick={() => navigate('/gatekeeper/add')}
               >
                 <FiPlus size={24} /> Register New Visitor
@@ -651,6 +750,194 @@ export const Dashboard = () => {
                     )}
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================== TAB 4: SOCIETY NOTICE BOARD ==================== */}
+        {activeMainTab === 'notices' && (
+          <div className="animate-slide-up" style={{ paddingBottom: '20px' }}>
+            <div className="flex-between" style={{ marginBottom: 16 }}>
+              <h2 style={{ fontSize: '1.2rem', color: 'var(--primary-blue)', fontWeight: 800 }}>Society Announcements</h2>
+              <button 
+                onClick={() => setShowAddNotice(!showAddNotice)}
+                style={{ backgroundColor: 'var(--primary-orange)', color: 'white', borderRadius: 20, display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px' }}
+              >
+                <FiPlus /> {showAddNotice ? 'View Notices' : 'Publish Notice'}
+              </button>
+            </div>
+
+            {showAddNotice ? (
+              <div className="card" style={{ padding: 20, border: '2px solid var(--primary-blue)' }}>
+                <h3 style={{ fontSize: '1.1rem', marginBottom: 16, color: 'var(--primary-blue)', fontWeight: 800 }}>Publish a New Notice</h3>
+                <form onSubmit={handleNoticeSubmit}>
+                  
+                  <div className="input-group">
+                    <label className="input-label">Target Society</label>
+                    <select 
+                      value={selectedNoticeSocietyId}
+                      onChange={e => setSelectedNoticeSocietyId(e.target.value)}
+                      required
+                    >
+                      <option value="">-- Select Society --</option>
+                      {societies.map(soc => (
+                        <option key={soc.id} value={soc.id}>{soc.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="input-group">
+                    <label className="input-label">Notice Title</label>
+                    <input 
+                      type="text" 
+                      placeholder="E.g. Annual General Meeting (AGM), Lift Repair scheduled" 
+                      value={noticeTitle}
+                      onChange={e => setNoticeTitle(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div className="input-group">
+                      <label className="input-label">Category</label>
+                      <select 
+                        value={noticeCategory}
+                        onChange={e => setNoticeCategory(e.target.value)}
+                      >
+                        <option value="Society announcements">📢 Announcement</option>
+                        <option value="Maintenance">🔧 Maintenance</option>
+                        <option value="Events">🎉 Event</option>
+                        <option value="Security">🛡️ Security</option>
+                        <option value="Emergency">🚨 Emergency</option>
+                      </select>
+                    </div>
+
+                    <div className="input-group" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                      <label className="input-label" style={{ marginBottom: 8 }}>Pin to Top?</label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9rem', cursor: 'pointer', fontWeight: 600 }}>
+                        <input 
+                          type="checkbox" 
+                          checked={noticeIsPinned}
+                          onChange={e => setNoticeIsPinned(e.target.checked)}
+                          style={{ width: 'auto', margin: 0 }}
+                        /> Pin Notice
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="input-group">
+                    <label className="input-label">Detailed Content</label>
+                    <textarea 
+                      rows="5" 
+                      placeholder="Write the full notice text here. Be detailed so residents have all information."
+                      value={noticeContent}
+                      onChange={e => setNoticeContent(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 12 }}>
+                    <button type="submit" disabled={isNoticeSubmitting} className="btn-green" style={{ flex: 1, padding: 12 }}>
+                      {isNoticeSubmitting ? 'Publishing...' : '📢 Publish Notice'}
+                    </button>
+                    <button type="button" onClick={() => setShowAddNotice(false)} className="btn-outline" style={{ flex: 1, padding: 12 }}>
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </div>
+            ) : (
+              <div>
+                {/* Search and Filters */}
+                <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+                  <div style={{ position: 'relative', flex: 1 }}>
+                    <input 
+                      type="text" 
+                      placeholder="Search notices..." 
+                      value={noticeSearch}
+                      onChange={e => setNoticeSearch(e.target.value)}
+                      style={{ padding: '10px 10px 10px 14px', fontSize: '0.85rem', margin: 0 }}
+                    />
+                  </div>
+                  
+                  <select 
+                    value={noticeFilterCategory} 
+                    onChange={e => setNoticeFilterCategory(e.target.value)}
+                    style={{ width: '120px', padding: '10px', fontSize: '0.85rem', appearance: 'none', backgroundColor: 'white' }}
+                  >
+                    <option value="All">All Categories</option>
+                    <option value="Maintenance">Maintenance</option>
+                    <option value="Events">Events</option>
+                    <option value="Security">Security</option>
+                    <option value="Emergency">Emergency</option>
+                    <option value="Society announcements">Announcements</option>
+                  </select>
+                </div>
+
+                {/* Notice Cards List */}
+                {notices.filter(n => {
+                  const matchSearch = n.title.toLowerCase().includes(noticeSearch.toLowerCase()) || n.content.toLowerCase().includes(noticeSearch.toLowerCase());
+                  const matchCat = noticeFilterCategory === 'All' || n.category === noticeFilterCategory;
+                  return matchSearch && matchCat;
+                }).length === 0 ? (
+                  <div className="card text-center" style={{ padding: '40px 20px', border: 'none', boxShadow: 'none' }}>
+                    <p style={{ color: 'var(--text-muted)' }}>No society notices match your criteria.</p>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {notices.filter(n => {
+                      const matchSearch = n.title.toLowerCase().includes(noticeSearch.toLowerCase()) || n.content.toLowerCase().includes(noticeSearch.toLowerCase());
+                      const matchCat = noticeFilterCategory === 'All' || n.category === noticeFilterCategory;
+                      return matchSearch && matchCat;
+                    }).map(notice => (
+                      <div 
+                        key={notice.id} 
+                        className="card" 
+                        style={{ 
+                          borderLeft: notice.is_pinned ? '4px solid var(--primary-orange)' : '1px solid #cbd5e1',
+                          backgroundColor: notice.is_pinned ? '#fffcf9' : 'white',
+                          padding: 16
+                        }}
+                      >
+                        <div className="flex-between">
+                          <div>
+                            <span style={{ 
+                              fontSize: '0.7rem', 
+                              backgroundColor: notice.category === 'Emergency' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(13, 42, 106, 0.08)',
+                              color: notice.category === 'Emergency' ? 'var(--danger-red)' : 'var(--primary-blue)',
+                              padding: '2px 8px', 
+                              borderRadius: 4, 
+                              fontWeight: 700,
+                              marginRight: 6
+                            }}>
+                              {notice.category}
+                            </span>
+                            <span style={{ fontSize: '0.7rem', backgroundColor: '#e2e8f0', color: 'var(--text-main)', padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
+                              {notice.societies?.name || 'All'}
+                            </span>
+                          </div>
+                          
+                          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                            {notice.is_pinned && <span style={{ fontSize: '0.7rem', color: 'var(--primary-orange)', fontWeight: 800 }}>📌 PINNED</span>}
+                            <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                              {new Date(notice.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}
+                            </span>
+                            <button 
+                              onClick={() => handleDeleteNotice(notice.id)}
+                              style={{ background: 'transparent', color: 'var(--danger-red)', padding: 0, fontSize: '0.8rem', fontWeight: 600 }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+
+                        <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: '8px 0', color: 'var(--text-main)' }}>{notice.title}</h3>
+                        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: '1.4', whiteSpace: 'pre-line' }}>{notice.content}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

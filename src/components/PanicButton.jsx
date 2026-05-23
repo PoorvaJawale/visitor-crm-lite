@@ -34,24 +34,33 @@ export const PanicButton = ({ flatNumber }) => {
     clearInterval(intervalTimer.current);
   };
 
+  const sendAlert = async (lat, lng) => {
+    try {
+      await supabase.from('panic_alerts').insert([
+        { flat_number: flatNumber, latitude: lat, longitude: lng, status: 'active' }
+      ]);
+      alert("⚠️ EMERGENCY SOS SENT! Watchman and gate security have been alerted with an alarm siren.");
+    } catch (err) {
+      console.error("Error sending panic alert:", err);
+      alert("⚠️ Failed to send panic alert via network. Please contact security directly!");
+    }
+  };
+
   const triggerPanicAlert = () => {
     if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(async (position) => {
-        const { latitude, longitude } = position.coords;
-        try {
-          await supabase.from('panic_alerts').insert([
-            { flat_number: flatNumber, latitude, longitude, status: 'active' }
-          ]);
-          alert("Panic Alert Sent! The Gatekeeper has been notified.");
-        } catch (err) {
-          console.error("Error sending panic alert:", err);
-          alert("Failed to send panic alert.");
-        }
-      }, (error) => {
-        alert("Location access is required for panic alerts. Please enable it.");
-      });
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          sendAlert(position.coords.latitude, position.coords.longitude);
+        },
+        (error) => {
+          console.warn("Geolocation failed or blocked, sending SOS with default coordinates:", error);
+          // Fallback to 0, 0
+          sendAlert(0, 0);
+        },
+        { timeout: 4000 } // Wait maximum 4 seconds for GPS signal
+      );
     } else {
-      alert("Geolocation is not supported by your browser.");
+      sendAlert(0, 0);
     }
   };
 
