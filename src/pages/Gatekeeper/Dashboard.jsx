@@ -10,6 +10,16 @@ import { supabase } from '../../supabaseClient';
 
 export const Dashboard = () => {
   const navigate = useNavigate();
+
+  const activeSocietyId = localStorage.getItem('currentGatekeeperSocietyId');
+  const activeSocietyName = localStorage.getItem('currentGatekeeperSocietyName') || 'Security Station';
+  const activeGuardName = localStorage.getItem('currentGatekeeperName') || 'Main Gate';
+
+  const handleGatekeeperSignOut = async () => {
+    await supabase.auth.signOut();
+    localStorage.clear();
+    navigate('/gatekeeper/auth');
+  };
   
   // Dashboard Tabs: 'arrivals' | 'preapprovals' | 'complaints' | 'notices'
   const [activeMainTab, setActiveMainTab] = useState('arrivals');
@@ -48,6 +58,11 @@ export const Dashboard = () => {
   const [noticeFilterCategory, setNoticeFilterCategory] = useState('All');
 
   useEffect(() => {
+    if (!activeSocietyId) {
+      navigate('/gatekeeper/auth');
+      return;
+    }
+
     fetchVisitors();
     fetchPreApprovals();
     fetchComplaints();
@@ -80,7 +95,7 @@ export const Dashboard = () => {
     checkPanicAlerts();
 
     return () => clearInterval(interval);
-  }, []);
+  }, [activeSocietyId]);
 
   const fetchNotices = async () => {
     const { data } = await supabase
@@ -98,16 +113,13 @@ export const Dashboard = () => {
       .order('name');
     if (data) {
       setSocieties(data);
-      if (data.length > 0) {
-        setSelectedNoticeSocietyId(data[0].id);
-      }
     }
   };
 
   const handleNoticeSubmit = async (e) => {
     e.preventDefault();
-    if (!noticeTitle || !noticeContent || !selectedNoticeSocietyId) {
-      alert("Title, Content and Target Society are required.");
+    if (!noticeTitle || !noticeContent || !activeSocietyId) {
+      alert("Title and Content are required.");
       return;
     }
     
@@ -116,7 +128,7 @@ export const Dashboard = () => {
       const { error } = await supabase
         .from('notices')
         .insert([{
-          society_id: selectedNoticeSocietyId,
+          society_id: activeSocietyId,
           title: noticeTitle,
           content: noticeContent,
           category: noticeCategory,
@@ -409,9 +421,21 @@ export const Dashboard = () => {
       <div className="container animate-slide-up" style={{ paddingBottom: '90px' }}>
         
         {/* Main Station Header */}
-        <div className="header" style={{ borderBottom: '1px solid #e5e7eb', paddingBottom: 16 }}>
-          <h1>Gatekeeper Dashboard</h1>
-          <p>Main Security Station • Active Shift</p>
+        <div className="flex-between header" style={{ borderBottom: '1px solid #e5e7eb', paddingBottom: 16, marginBottom: 20 }}>
+          <div>
+            <span style={{ fontSize: '0.75rem', backgroundColor: 'var(--primary-blue)', color: 'white', padding: '2px 8px', borderRadius: 4, fontWeight: 700, textTransform: 'uppercase' }}>
+              Gatekeeper Station
+            </span>
+            <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginTop: 4 }}>{activeSocietyName}</h1>
+            <p style={{ margin: 0, marginTop: 2 }}>📍 Main Security Desk • {activeGuardName}</p>
+          </div>
+          <button 
+            onClick={handleGatekeeperSignOut} 
+            style={{ padding: '8px 12px', background: 'transparent', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.9rem' }}
+            title="Sign Out"
+          >
+            <FiLogOut size={24} />
+          </button>
         </div>
         
         {/* Sub-navigation tabs */}
@@ -773,19 +797,6 @@ export const Dashboard = () => {
                 <h3 style={{ fontSize: '1.1rem', marginBottom: 16, color: 'var(--primary-blue)', fontWeight: 800 }}>Publish a New Notice</h3>
                 <form onSubmit={handleNoticeSubmit}>
                   
-                  <div className="input-group">
-                    <label className="input-label">Target Society</label>
-                    <select 
-                      value={selectedNoticeSocietyId}
-                      onChange={e => setSelectedNoticeSocietyId(e.target.value)}
-                      required
-                    >
-                      <option value="">-- Select Society --</option>
-                      {societies.map(soc => (
-                        <option key={soc.id} value={soc.id}>{soc.name}</option>
-                      ))}
-                    </select>
-                  </div>
 
                   <div className="input-group">
                     <label className="input-label">Notice Title</label>

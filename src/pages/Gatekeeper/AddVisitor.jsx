@@ -6,6 +6,14 @@ import { supabase } from '../../supabaseClient';
 
 export const AddVisitor = () => {
   const navigate = useNavigate();
+  const activeSocietyId = localStorage.getItem('currentGatekeeperSocietyId');
+
+  useEffect(() => {
+    if (!activeSocietyId) {
+      navigate('/gatekeeper/auth');
+    }
+  }, [activeSocietyId, navigate]);
+
   const [showCamera, setShowCamera] = useState(false);
   const [photoUrl, setPhotoUrl] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -23,29 +31,42 @@ export const AddVisitor = () => {
 
   useEffect(() => {
     const checkPreApprovals = async () => {
-      if (!formData.flatNumber || formData.flatNumber.length < 3) {
+      if (!formData.flatNumber || formData.flatNumber.length < 3 || !activeSocietyId) {
         setMatchingPasses([]);
         return;
       }
 
       try {
-        const { data, error } = await supabase
-          .from('pre_approvals')
-          .select('*')
+        // First find flat strictly belonging to the guard's linked building/society
+        const { data: flat } = await supabase
+          .from('flats')
+          .select('id')
+          .eq('society_id', activeSocietyId)
           .eq('flat_number', formData.flatNumber.toUpperCase())
-          .eq('is_used', false);
-        
-        if (data) {
-          setMatchingPasses(data);
+          .maybeSingle();
+
+        if (flat) {
+          const { data, error } = await supabase
+            .from('pre_approvals')
+            .select('*')
+            .eq('flat_id', flat.id)
+            .eq('is_used', false);
+          
+          if (data) {
+            setMatchingPasses(data);
+            return;
+          }
         }
+        setMatchingPasses([]);
       } catch (e) {
         console.error(e);
+        setMatchingPasses([]);
       }
     };
 
     const timer = setTimeout(checkPreApprovals, 400);
     return () => clearTimeout(timer);
-  }, [formData.flatNumber]);
+  }, [formData.flatNumber, activeSocietyId]);
 
   const handleCapture = (dataUrl) => {
     setPhotoUrl(dataUrl);
@@ -121,22 +142,31 @@ export const AddVisitor = () => {
 
         if (visErr) throw visErr;
 
-        // Trigger notification in database
-        // First find flat to get flatId
-        const { data: flat } = await supabase
+        // Find or create flat strictly under active guard building/society
+        let { data: flat } = await supabase
           .from('flats')
           .select('id')
+          .eq('society_id', activeSocietyId)
           .eq('flat_number', formData.flatNumber)
           .maybeSingle();
 
-        if (flat) {
-          await supabase.from('notifications').insert([{
-            flat_id: flat.id,
-            title: 'Visitor Waiting at Gate',
-            message: `${formData.name} (${formData.purpose}) is requesting entry permission.`,
-            type: 'visitor'
-          }]);
+        if (!flat) {
+          const { data: newFlat, error: flatCreateErr } = await supabase
+            .from('flats')
+            .insert([{ society_id: activeSocietyId, flat_number: formData.flatNumber }])
+            .select()
+            .single();
+          if (flatCreateErr) throw flatCreateErr;
+          flat = newFlat;
         }
+
+        // Trigger notification in database securely
+        await supabase.from('notifications').insert([{
+          flat_id: flat.id,
+          title: 'Visitor Waiting at Gate',
+          message: `${formData.name} (${formData.purpose}) is requesting entry permission.`,
+          type: 'visitor'
+        }]);
         
         alert("Visitor registered. Approval request sent to resident.");
       }
