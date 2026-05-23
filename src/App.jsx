@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AddVisitor } from './pages/Gatekeeper/AddVisitor';
 import { Dashboard } from './pages/Gatekeeper/Dashboard';
 import { GatekeeperAuth } from './pages/Gatekeeper/GatekeeperAuth';
+import { LandingPage } from './pages/LandingPage';
 import { FlatsDirectory } from './pages/Gatekeeper/FlatsDirectory';
 import { HelperLogs } from './pages/Gatekeeper/HelperLogs';
 import { VehicleLogs } from './pages/Gatekeeper/VehicleLogs';
@@ -19,7 +20,7 @@ function App() {
     <Router>
       <CallInterface />
       <Routes>
-        <Route path="/" element={<Navigate to="/gatekeeper" replace />} />
+        <Route path="/" element={<LandingPage />} />
         
         {/* Gatekeeper Routes */}
         <Route path="/gatekeeper/auth" element={<GatekeeperAuth />} />
