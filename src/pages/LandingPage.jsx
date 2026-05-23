@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiHome, FiShield, FiCheckCircle, FiClock, FiActivity } from 'react-icons/fi';
+import { FiHome, FiShield, FiCheckCircle, FiClock, FiActivity, FiArrowRight } from 'react-icons/fi';
 
 export const LandingPage = () => {
   const navigate = useNavigate();
