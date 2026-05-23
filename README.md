@@ -41,40 +41,6 @@ graph TD
 
 ---
 
-## 🚀 How to Deploy SocioGate
-
-### ❓ Which site do I have to deploy?
-**You only need to deploy ONE single site!**
-
-Since we built a beautiful, unified switcher at the root `/` route:
-1. You deploy the **entire `visitorcrm` project as a single application**.
-2. Once hosted, your main link (e.g., `https://sociogate.vercel.app/`) will display the premium **SocioGate** welcome landing page.
-3. Residents and guards will visit the same link and simply click their respective portal cards to enter `/resident` or `/gatekeeper`.
-
-### 📦 Quick Deployment Options
-
-#### Option A: Vercel (Recommended - Fastest)
-1. Commit your latest code to your GitHub repo: `https://github.com/PoorvaJawale/society-entry-crm.git`
-2. Log in to [Vercel](https://vercel.com) and click **Add New > Project**.
-3. Import your `society-entry-crm` repository.
-4. Add your **Environment Variables** in the project settings:
-   * `VITE_SUPABASE_URL` = `your-supabase-project-url`
-   * `VITE_SUPABASE_ANON_KEY` = `your-supabase-anon-key`
-5. Click **Deploy**. Vercel will automatically compile the Vite code and supply your hosted URL!
-
-#### Option B: Netlify
-1. Log in to [Netlify](https://netlify.com) and select **Import from Git**.
-2. Connect your GitHub repository.
-3. Configure the build settings:
-   * **Build command**: `npm run build`
-   * **Publish directory**: `dist`
-4. Add your Supabase environment keys under **Environment Variables**.
-5. Click **Deploy Site**.
-
-*Note: Since React Router uses client-side routing, make sure to add a redirection file (`vercel.json` for Vercel, or `_redirects` containing `/* /index.html 200` in the `public` folder for Netlify) to ensure deep-linking directly to `/resident` or `/gatekeeper` works seamlessly on page reloads.*
-
----
-
 ## 🛠️ Local Installation & Development
 
 To run SocioGate locally on your computer:
