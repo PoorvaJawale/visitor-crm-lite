@@ -410,8 +410,14 @@ export const Dashboard = () => {
           <button 
             onClick={dismissPanicAlert}
             style={{ padding: '14px 28px', backgroundColor: 'transparent', border: '2px solid white', color: 'white', borderRadius: 8, fontSize: '1.05rem', fontWeight: 700, cursor: 'pointer', transition: 'var(--transition)' }}
-            onMouseEnter={e => e.currentTarget.style.backgroundColor = 'white', e.currentTarget.style.color = 'var(--danger-red)'}
-            onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent', e.currentTarget.style.color = 'white'}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = 'white';
+              e.currentTarget.style.color = 'var(--danger-red)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.color = 'white';
+            }}
           >
             Mark Alert as Resolved
           </button>
