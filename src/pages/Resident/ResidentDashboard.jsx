@@ -194,7 +194,8 @@ export const ResidentDashboard = () => {
         }
       });
       if (newPendingFound) {
-        playHomeownerAlert();
+        const newlyAdded = currentPending.find(v => !prevPendingIds.current.has(v.id));
+        playHomeownerAlert(newlyAdded ? newlyAdded.name : '');
       }
       prevPendingIds.current = currentPendingIds;
     }
@@ -761,25 +762,49 @@ export const ResidentDashboard = () => {
       {/* ==================== SUB-TAB 1: ALERTS & SOS ==================== */}
       {activeSubTab === 'home' && (
         <div className="animate-slide-up">
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 24 }}>
+            <div style={{ 
+              background: 'linear-gradient(135deg, var(--primary-blue) 0%, #06193d 100%)', 
+              color: 'white', 
+              padding: '20px', 
+              borderRadius: '16px', 
+              boxShadow: '0 4px 20px rgba(13, 42, 106, 0.15)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between'
+            }}>
+              <div>
+                <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', opacity: 0.8, fontWeight: 600 }}>Main Gate & Society Admin</span>
+                <h4 style={{ margin: '6px 0 0 0', fontSize: '1.25rem', fontWeight: 800 }}>
+                  {guardPhone ? `📞 ${guardPhone}` : 'No phone registered'}
+                </h4>
+              </div>
+              <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.15)', padding: 10, borderRadius: 12 }}>
+                <FiPhoneCall size={22} />
+              </div>
+            </div>
+
             <button 
-              onClick={() => {
-                if (guardPhone) {
-                  window.location.href = `tel:${guardPhone}`;
-                } else if (window.startWebRTCCall) {
-                  window.startWebRTCCall('gatekeeper');
-                } else {
-                  alert("Security Gate station phone number is not registered yet.");
-                }
+              onClick={() => navigate('/resident/helpers')} 
+              style={{ 
+                backgroundColor: 'var(--primary-blue)', 
+                color: 'white', 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center', 
+                gap: 10, 
+                padding: '14px 16px', 
+                borderRadius: 12, 
+                fontWeight: 600,
+                fontSize: '0.9rem',
+                border: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                width: '100%'
               }}
-              style={{ backgroundColor: 'var(--success-green)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 16, borderRadius: 12 }}
             >
-              <FiPhoneCall size={24} />
-              <span style={{ fontSize: '0.8rem' }}>Call Main Gate</span>
-            </button>
-            <button onClick={() => navigate('/resident/helpers')} style={{ backgroundColor: '#4f46e5', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 16, borderRadius: 12 }}>
-              <FiUsers size={24} />
-              <span style={{ fontSize: '0.8rem' }}>Daily Staff Logs</span>
+              <FiUsers size={18} />
+              <span>Daily Staff Logs</span>
             </button>
           </div>
 
@@ -1367,13 +1392,13 @@ export const ResidentDashboard = () => {
         </div>
       )}
 
-      {/* ==================== SUB-TAB 5: CALL NEIGHBOR ==================== */}
+      {/* ==================== SUB-TAB 5: NEIGHBOR DIRECTORY ==================== */}
       {activeSubTab === 'neighbors' && (
         <div className="animate-slide-up">
           <div className="card" style={{ padding: 16, marginBottom: 20 }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--primary-blue)', marginBottom: 4 }}>Call Neighbor</h3>
+            <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--primary-blue)', marginBottom: 4 }}>Neighbor Directory</h3>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: 12 }}>
-              Get in touch with neighboring residents in your society instantly. Calls are initiated over real-time secure channels.
+              View contact details of neighboring residents in your society. You can note down their mobile number and dial them on your phone.
             </p>
             <div style={{ position: 'relative' }}>
               <FiSearch size={16} color="#9ca3af" style={{ position: 'absolute', top: 14, left: 14 }} />
@@ -1392,47 +1417,37 @@ export const ResidentDashboard = () => {
           ) : (
             <div className="grid-list">
               {filteredNeighbors.map(flat => (
-                <div key={flat.id} className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 16 }}>
+                <div key={flat.id} className="card" style={{ display: 'flex', flexDirection: 'column', padding: 16, gap: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <div style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(13, 42, 106, 0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <FiHome color="var(--primary-blue)" />
                     </div>
                     <div>
-                      <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700 }}>Flat {flat.flat_number}</h4>
-                      <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                        {flat.flat_members && flat.flat_members.length > 0 
-                          ? flat.flat_members.map(m => `${m.name} (${m.role})${m.phone ? ` 📞 ${m.phone}` : ''}`).join(', ') 
-                          : 'Vacant Flat'}
-                      </p>
+                      <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800 }}>Flat {flat.flat_number}</h4>
                     </div>
                   </div>
 
-                  <button 
-                    onClick={() => {
-                      const firstMember = flat.flat_members?.[0];
-                      if (firstMember && firstMember.phone) {
-                        window.location.href = `tel:${firstMember.phone}`;
-                      } else if (window.startWebRTCCall) {
-                        window.startWebRTCCall(flat.flat_number);
-                      } else {
-                        alert("Neighbor mobile number is not registered yet.");
-                      }
-                    }}
-                    style={{
-                      backgroundColor: 'var(--success-green)',
-                      color: 'white',
-                      border: 'none',
-                      borderRadius: '50%',
-                      width: '36px',
-                      height: '36px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <FiPhoneCall size={16} />
-                  </button>
+                  {flat.flat_members && flat.flat_members.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingLeft: 4 }}>
+                      {flat.flat_members.map(m => (
+                        <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.85rem', flexWrap: 'wrap', gap: 6, borderBottom: '1px solid #f1f5f9', paddingBottom: 6 }}>
+                          <div>
+                            <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{m.name}</span>
+                            <span style={{ marginLeft: 6, color: 'var(--text-muted)', fontSize: '0.75rem' }}>({m.role})</span>
+                          </div>
+                          {m.phone ? (
+                            <span style={{ padding: '4px 8px', backgroundColor: 'rgba(13, 42, 106, 0.06)', borderRadius: 6, fontWeight: 700, color: 'var(--primary-blue)', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 4 }}>
+                              📞 {m.phone}
+                            </span>
+                          ) : (
+                            <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontStyle: 'italic' }}>No phone registered</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', fontStyle: 'italic', paddingLeft: 4 }}>Vacant Flat</p>
+                  )}
                 </div>
               ))}
             </div>

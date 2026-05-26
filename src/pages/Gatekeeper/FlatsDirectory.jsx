@@ -72,47 +72,37 @@ export const FlatsDirectory = () => {
         <div className="grid-list">
           {filtered.map(flat => (
             <div key={flat.id} className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <div style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: 'rgba(13, 42, 106, 0.05)', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                  <FiHome size={24} color="var(--primary-blue)" />
+              <div style={{ width: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
+                  <div style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: 'rgba(13, 42, 106, 0.05)', display: 'flex', justifyContent: 'center', alignItems: 'center', flexShrink: 0 }}>
+                    <FiHome size={20} color="var(--primary-blue)" />
+                  </div>
+                  <div>
+                    <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: 'var(--text-main)' }}>Flat {flat.flat_number}</h3>
+                  </div>
                 </div>
-                <div>
-                  <h3 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>{flat.flat_number}</h3>
-                  <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '4px 0 0 0', fontWeight: 500 }}>
-                    {flat.flat_members && flat.flat_members.length > 0 
-                      ? flat.flat_members.map(m => `${m.name} (${m.role})${m.phone ? ` 📞 ${m.phone}` : ''}`).join(', ') 
-                      : 'Vacant Flat'}
-                  </p>
-                </div>
-              </div>
-              
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button 
-                  onClick={() => {
-                    const firstMember = flat.flat_members?.[0];
-                    if (firstMember && firstMember.phone) {
-                      window.location.href = `tel:${firstMember.phone}`;
-                    } else if (window.startWebRTCCall) {
-                      window.startWebRTCCall(flat.flat_number);
-                    } else {
-                      alert("Resident mobile number is not registered yet.");
-                    }
-                  }}
-                  style={{
-                    backgroundColor: 'var(--success-green)',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '8px',
-                    width: '32px',
-                    height: '32px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <FiPhoneCall size={16} />
-                </button>
+                
+                {flat.flat_members && flat.flat_members.length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%', paddingLeft: 4 }}>
+                    {flat.flat_members.map(m => (
+                      <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.85rem', flexWrap: 'wrap', gap: 6, borderBottom: '1px solid #f1f5f9', paddingBottom: 6 }}>
+                        <div>
+                          <span style={{ fontWeight: 700, color: 'var(--text-main)' }}>{m.name}</span>
+                          <span style={{ marginLeft: 6, color: 'var(--text-muted)', fontSize: '0.75rem' }}>({m.role})</span>
+                        </div>
+                        {m.phone ? (
+                          <span style={{ padding: '4px 8px', backgroundColor: 'rgba(13, 42, 106, 0.06)', borderRadius: 6, fontWeight: 700, color: 'var(--primary-blue)', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: 4 }}>
+                            📞 {m.phone}
+                          </span>
+                        ) : (
+                          <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontStyle: 'italic' }}>No phone registered</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ margin: '4px 0 0 4px', fontSize: '0.85rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>Vacant Flat</p>
+                )}
               </div>
             </div>
           ))}

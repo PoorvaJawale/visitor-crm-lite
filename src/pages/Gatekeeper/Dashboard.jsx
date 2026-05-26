@@ -5,7 +5,7 @@ import {
   FiUser, FiHome, FiList, FiAlertTriangle, FiTruck, 
   FiKey, FiBriefcase, FiArrowRight, FiShield, FiTag 
 } from 'react-icons/fi';
-import { playGatekeeperAlert, playPanicAlarm } from '../../utils/audio';
+import { playGatekeeperAlert, playPanicAlarm, playOverstayAlarm } from '../../utils/audio';
 import { supabase } from '../../supabaseClient';
 
 export const Dashboard = () => {
@@ -209,8 +209,8 @@ export const Dashboard = () => {
         const oldStatus = prevStatusMap.current[newV.id];
         
         if (oldStatus && oldStatus === 'pending' && oldStatus !== newV.status) {
-          if (newV.status === 'approved') playGatekeeperAlert('approve');
-          if (newV.status === 'rejected') playGatekeeperAlert('reject');
+          if (newV.status === 'approved') playGatekeeperAlert('approve', newV.name, newV.flat_number);
+          if (newV.status === 'rejected') playGatekeeperAlert('reject', newV.name, newV.flat_number);
           hasChanges = true;
         }
         
@@ -224,9 +224,7 @@ export const Dashboard = () => {
           const entryTime = new Date(v.created_at);
           const diffMins = (now - entryTime) / 1000 / 60;
           if (diffMins > 10) {
-            import('../../utils/audio').then(({ playOverstayAlarm }) => {
-              playOverstayAlarm();
-            });
+            playOverstayAlarm();
           }
         }
       });
@@ -431,7 +429,7 @@ export const Dashboard = () => {
           onClick={() => {
             localStorage.setItem('gatekeeperShiftStarted', 'true');
             setShiftStarted(true);
-            import('../../utils/audio').then(({ playGatekeeperAlert }) => playGatekeeperAlert('approve'));
+            playGatekeeperAlert('approve');
           }}
           style={{ padding: '16px 32px', backgroundColor: 'var(--success-green)', color: 'white', borderRadius: 30, border: 'none', fontSize: '1.2rem', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 8px 16px rgba(0,0,0,0.2)' }}
         >
