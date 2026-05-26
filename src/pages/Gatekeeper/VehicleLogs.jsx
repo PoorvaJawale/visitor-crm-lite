@@ -8,10 +8,29 @@ export const VehicleLogs = () => {
   const [vehicles, setVehicles] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeLogs, setActiveLogs] = useState({});
+  const activeSocietyId = localStorage.getItem('currentGatekeeperSocietyId');
 
   useEffect(() => {
     const fetchVehiclesAndLogs = async () => {
-      const { data: vData } = await supabase.from('vehicles').select('*');
+      if (!activeSocietyId) return;
+
+      const { data: flatsData } = await supabase
+        .from('flats')
+        .select('flat_number')
+        .eq('society_id', activeSocietyId);
+
+      if (!flatsData || flatsData.length === 0) {
+        setVehicles([]);
+        return;
+      }
+
+      const flatNumbers = flatsData.map(f => f.flat_number);
+
+      const { data: vData } = await supabase
+        .from('vehicles')
+        .select('*')
+        .in('flat_number', flatNumbers);
+
       if (vData) setVehicles(vData);
 
       const { data: lData } = await supabase
@@ -26,7 +45,7 @@ export const VehicleLogs = () => {
       }
     };
     fetchVehiclesAndLogs();
-  }, []);
+  }, [activeSocietyId]);
 
   const handleCheckIn = async (vehicle_number) => {
     const { data } = await supabase

@@ -7,13 +7,29 @@ export const History = () => {
   const navigate = useNavigate();
   const [visitors, setVisitors] = useState([]);
   const [filterFlat, setFilterFlat] = useState('');
+  const activeSocietyId = localStorage.getItem('currentGatekeeperSocietyId');
 
   useEffect(() => {
     const fetchHistory = async () => {
+      if (!activeSocietyId) return;
+
+      const { data: flatsData } = await supabase
+        .from('flats')
+        .select('flat_number')
+        .eq('society_id', activeSocietyId);
+
+      if (!flatsData || flatsData.length === 0) {
+        setVisitors([]);
+        return;
+      }
+
+      const flatNumbers = flatsData.map(f => f.flat_number);
+
       const { data, error } = await supabase
         .from('visitors')
         .select('*')
         .neq('status', 'pending')
+        .in('flat_number', flatNumbers)
         .order('created_at', { ascending: false });
 
       if (data) setVisitors(data);
@@ -23,7 +39,7 @@ export const History = () => {
     // Aggressive Polling
     const interval = setInterval(fetchHistory, 3000);
     return () => clearInterval(interval);
-  }, []);
+  }, [activeSocietyId]);
 
   const filtered = filterFlat 
     ? visitors.filter(v => v.flat_number.toLowerCase().includes(filterFlat.toLowerCase()))

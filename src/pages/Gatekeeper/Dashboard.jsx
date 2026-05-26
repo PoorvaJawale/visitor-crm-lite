@@ -59,7 +59,7 @@ export const Dashboard = () => {
 
   useEffect(() => {
     if (!activeSocietyId) {
-      navigate('/gatekeeper/auth');
+      navigate('/gatekeeper/auth', { replace: true });
       return;
     }
 
@@ -166,9 +166,25 @@ export const Dashboard = () => {
   };
 
   const fetchVisitors = async () => {
+    if (!activeSocietyId) return;
+
+    // Fetch flats belonging strictly to this society
+    const { data: flatsData } = await supabase
+      .from('flats')
+      .select('flat_number')
+      .eq('society_id', activeSocietyId);
+
+    if (!flatsData || flatsData.length === 0) {
+      setVisitors([]);
+      return;
+    }
+
+    const flatNumbers = flatsData.map(f => f.flat_number);
+
     const { data } = await supabase
       .from('visitors')
       .select('*')
+      .in('flat_number', flatNumbers)
       .order('created_at', { ascending: false });
 
     if (data) {
@@ -205,17 +221,47 @@ export const Dashboard = () => {
   };
 
   const fetchPreApprovals = async () => {
+    if (!activeSocietyId) return;
+
+    const { data: flatsData } = await supabase
+      .from('flats')
+      .select('id')
+      .eq('society_id', activeSocietyId);
+
+    if (!flatsData || flatsData.length === 0) {
+      setPreApprovals([]);
+      return;
+    }
+
+    const flatIds = flatsData.map(f => f.id);
+
     const { data } = await supabase
       .from('pre_approvals')
       .select('*')
+      .in('flat_id', flatIds)
       .order('created_at', { ascending: false });
     if (data) setPreApprovals(data);
   };
 
   const fetchComplaints = async () => {
+    if (!activeSocietyId) return;
+
+    const { data: flatsData } = await supabase
+      .from('flats')
+      .select('id')
+      .eq('society_id', activeSocietyId);
+
+    if (!flatsData || flatsData.length === 0) {
+      setComplaints([]);
+      return;
+    }
+
+    const flatIds = flatsData.map(f => f.id);
+
     const { data } = await supabase
       .from('complaints')
       .select('*')
+      .in('flat_id', flatIds)
       .order('created_at', { ascending: false });
     if (data) setComplaints(data);
   };

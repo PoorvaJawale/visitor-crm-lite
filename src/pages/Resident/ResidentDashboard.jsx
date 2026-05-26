@@ -91,7 +91,7 @@ export const ResidentDashboard = () => {
 
     if (!flat || !flatId) {
       // Redirect to Auth if credentials missing
-      navigate('/resident');
+      navigate('/resident', { replace: true });
       return;
     }
 
@@ -352,13 +352,29 @@ export const ResidentDashboard = () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("No active user session.");
 
-      let societyId = selectedSocietyId;
-      if (selectedSocietyId === 'new' && customSocietyName) {
+      if (!customSocietyName) {
+        throw new Error("Building/Society Name is required.");
+      }
+
+      const trimmedName = customSocietyName.trim();
+      let societyId;
+
+      // Check if society already exists (case-insensitive)
+      const { data: existingSoc } = await supabase
+        .from('societies')
+        .select('id')
+        .ilike('name', trimmedName)
+        .maybeSingle();
+
+      if (existingSoc) {
+        societyId = existingSoc.id;
+      } else {
         const { data: newSoc, error: socErr } = await supabase
           .from('societies')
-          .insert([{ name: customSocietyName }])
+          .insert([{ name: trimmedName }])
           .select()
           .single();
+
         if (socErr) throw socErr;
         societyId = newSoc.id;
       }
@@ -641,33 +657,15 @@ export const ResidentDashboard = () => {
 
             <form onSubmit={handleAddProperty}>
               <div className="input-group">
-                <label className="input-label">Select Society</label>
-                <select 
-                  value={selectedSocietyId}
-                  onChange={e => setSelectedSocietyId(e.target.value)}
-                  style={{ backgroundColor: '#f8fbfa' }}
+                <label className="input-label">Building / Society Name</label>
+                <input 
+                  type="text" 
+                  placeholder="E.g. Prestige Palms Complex" 
+                  value={customSocietyName}
+                  onChange={e => setCustomSocietyName(e.target.value)}
                   required
-                >
-                  <option value="">-- Choose Society --</option>
-                  {societies.map(soc => (
-                    <option key={soc.id} value={soc.id}>{soc.name}</option>
-                  ))}
-                  <option value="new">+ Add New Society</option>
-                </select>
+                />
               </div>
-
-              {selectedSocietyId === 'new' && (
-                <div className="input-group">
-                  <label className="input-label">Society Name</label>
-                  <input 
-                    type="text" 
-                    placeholder="Enter society name" 
-                    value={customSocietyName}
-                    onChange={e => setCustomSocietyName(e.target.value)}
-                    required
-                  />
-                </div>
-              )}
 
               <div className="input-group">
                 <label className="input-label">Flat Number</label>

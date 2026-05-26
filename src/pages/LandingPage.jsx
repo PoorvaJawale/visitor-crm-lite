@@ -140,7 +140,13 @@ export const LandingPage = () => {
           </div>
 
           <button 
-            onClick={() => navigate('/gatekeeper')}
+            onClick={() => {
+              if (localStorage.getItem('currentGatekeeperSocietyId')) {
+                navigate('/gatekeeper');
+              } else {
+                navigate('/gatekeeper/auth');
+              }
+            }}
             className="btn-large" 
             style={{ backgroundColor: 'var(--primary-blue)', color: 'white', borderRadius: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '14px', fontSize: '0.95rem', boxShadow: '0 4px 14px rgba(13,42,106,0.15)' }}
             onMouseEnter={(e) => {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiHome, FiUser, FiArrowRight, FiTag, FiMail, FiLock, FiGlobe, FiAlertCircle } from 'react-icons/fi';
+import { FiHome, FiUser, FiArrowRight, FiTag, FiMail, FiLock, FiGlobe, FiAlertCircle, FiArrowLeft } from 'react-icons/fi';
 import { supabase } from '../../supabaseClient';
 
 export const ResidentAuth = () => {
@@ -183,34 +183,31 @@ export const ResidentAuth = () => {
     setIsSubmitting(true);
 
     try {
-      let societyId = selectedSocietyId;
-
-      // Handle custom society creation
-      if (selectedSocietyId === 'new' && customSocietyName) {
-        const trimmedName = customSocietyName.trim();
-        // Check if society already exists (case-insensitive)
-        const { data: existingSoc, error: searchErr } = await supabase
-          .from('societies')
-          .select('id')
-          .ilike('name', trimmedName)
-          .maybeSingle();
-
-        if (existingSoc) {
-          societyId = existingSoc.id;
-        } else {
-          const { data: newSoc, error: socErr } = await supabase
-            .from('societies')
-            .insert([{ name: trimmedName }])
-            .select()
-            .single();
-
-          if (socErr) throw socErr;
-          societyId = newSoc.id;
-        }
+      if (!customSocietyName) {
+        throw new Error("Building Name is required.");
       }
 
-      if (!societyId) {
-        throw new Error("Please select or specify a valid society.");
+      const trimmedName = customSocietyName.trim();
+      let societyId;
+
+      // Check if society already exists (case-insensitive)
+      const { data: existingSoc } = await supabase
+        .from('societies')
+        .select('id')
+        .ilike('name', trimmedName)
+        .maybeSingle();
+
+      if (existingSoc) {
+        societyId = existingSoc.id;
+      } else {
+        const { data: newSoc, error: socErr } = await supabase
+          .from('societies')
+          .insert([{ name: trimmedName }])
+          .select()
+          .single();
+
+        if (socErr) throw socErr;
+        societyId = newSoc.id;
       }
 
       const flatNumFormatted = flatNumber.toUpperCase();
@@ -292,6 +289,28 @@ export const ResidentAuth = () => {
     return (
       <div className="container flex-center" style={{ backgroundColor: 'var(--primary-blue)', color: 'white', minHeight: '100vh' }}>
         <div className="card animate-slide-up auth-container" style={{ color: 'var(--text-main)', padding: '40px 30px' }}>
+          {/* Back to Sign In */}
+          <button 
+            onClick={handleSignOut} 
+            style={{ 
+              display: 'inline-flex', 
+              alignItems: 'center', 
+              gap: 6, 
+              background: 'none', 
+              border: 'none', 
+              color: 'var(--text-muted)', 
+              cursor: 'pointer', 
+              fontSize: '0.85rem', 
+              fontWeight: 700, 
+              padding: 0, 
+              marginBottom: 20,
+              transition: 'var(--transition)'
+            }}
+            onMouseEnter={e => e.currentTarget.style.color = 'var(--primary-blue)'}
+            onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+          >
+            <FiArrowLeft size={16} /> Back to Sign In
+          </button>
           <div className="text-center header">
             <div style={{ backgroundColor: '#f0f8ff', width: 80, height: 80, borderRadius: '50%', margin: '0 auto 24px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <FiHome size={40} color="var(--primary-blue)" />
@@ -307,42 +326,21 @@ export const ResidentAuth = () => {
           )}
 
           <form onSubmit={handleLinkProperty}>
-            {/* Society Selector */}
+            {/* Society Name */}
             <div className="input-group">
-              <label className="input-label">Select Society</label>
+              <label className="input-label">Building / Society Name</label>
               <div style={{ position: 'relative' }}>
                 <FiGlobe size={20} color="#94a3b8" style={{ position: 'absolute', top: 18, left: 16, pointerEvents: 'none' }} />
-                <select
-                  value={selectedSocietyId}
-                  onChange={e => setSelectedSocietyId(e.target.value)}
-                  style={{ paddingLeft: 48, backgroundColor: '#f8fbfa' }}
+                <input
+                  type="text"
+                  placeholder="E.g. Prestige Palms Complex"
+                  value={customSocietyName}
+                  onChange={e => setCustomSocietyName(e.target.value)}
+                  style={{ paddingLeft: 48 }}
                   required
-                >
-                  <option value="">-- Choose Society --</option>
-                  {societies.map(soc => (
-                    <option key={soc.id} value={soc.id}>{soc.name}</option>
-                  ))}
-                  <option value="new">+ Add New Society</option>
-                </select>
+                />
               </div>
             </div>
-
-            {selectedSocietyId === 'new' && (
-              <div className="input-group animate-slide-up">
-                <label className="input-label">Society Name</label>
-                <div style={{ position: 'relative' }}>
-                  <FiGlobe size={20} color="#94a3b8" style={{ position: 'absolute', top: 18, left: 16, pointerEvents: 'none' }} />
-                  <input
-                    type="text"
-                    placeholder="Enter new society name"
-                    value={customSocietyName}
-                    onChange={e => setCustomSocietyName(e.target.value)}
-                    style={{ paddingLeft: 48 }}
-                    required
-                  />
-                </div>
-              </div>
-            )}
 
             {/* Flat Number */}
             <div className="input-group">
@@ -417,6 +415,28 @@ export const ResidentAuth = () => {
   return (
     <div className="container flex-center" style={{ backgroundColor: 'var(--primary-blue)', color: 'white', minHeight: '100vh' }}>
       <div className="card animate-slide-up auth-container" style={{ color: 'var(--text-main)', padding: '40px 30px' }}>
+        {/* Back to SocioGate Switcher */}
+        <button 
+          onClick={() => navigate('/')} 
+          style={{ 
+            display: 'inline-flex', 
+            alignItems: 'center', 
+            gap: 6, 
+            background: 'none', 
+            border: 'none', 
+            color: 'var(--text-muted)', 
+            cursor: 'pointer', 
+            fontSize: '0.85rem', 
+            fontWeight: 700, 
+            padding: 0, 
+            marginBottom: 20,
+            transition: 'var(--transition)'
+          }}
+          onMouseEnter={e => e.currentTarget.style.color = 'var(--primary-blue)'}
+          onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+        >
+          <FiArrowLeft size={16} /> Back to SocioGate Switcher
+        </button>
         <div className="text-center header">
           <div style={{ backgroundColor: '#f0f8ff', width: 80, height: 80, borderRadius: '50%', margin: '0 auto 24px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <FiHome size={40} color="var(--primary-blue)" />

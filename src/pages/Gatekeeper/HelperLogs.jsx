@@ -8,10 +8,29 @@ export const HelperLogs = () => {
   const [helpers, setHelpers] = useState([]);
   const [attendance, setAttendance] = useState({});
   const [historicalLogs, setHistoricalLogs] = useState([]);
+  const activeSocietyId = localStorage.getItem('currentGatekeeperSocietyId');
 
   useEffect(() => {
     const fetchHelpers = async () => {
-      const { data: helpersData } = await supabase.from('service_personnel').select('*');
+      if (!activeSocietyId) return;
+
+      const { data: flatsData } = await supabase
+        .from('flats')
+        .select('flat_number')
+        .eq('society_id', activeSocietyId);
+
+      if (!flatsData || flatsData.length === 0) {
+        setHelpers([]);
+        return;
+      }
+
+      const flatNumbers = flatsData.map(f => f.flat_number);
+
+      const { data: helpersData } = await supabase
+        .from('service_personnel')
+        .select('*')
+        .in('flat_number', flatNumbers);
+
       if (helpersData) {
         setHelpers(helpersData);
       }
@@ -44,7 +63,7 @@ export const HelperLogs = () => {
       }
     };
     fetchHelpers();
-  }, []);
+  }, [activeSocietyId]);
 
   const handleCheckIn = async (personnelId) => {
     const { data, error } = await supabase

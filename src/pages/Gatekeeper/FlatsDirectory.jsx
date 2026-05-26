@@ -7,12 +7,16 @@ export const FlatsDirectory = () => {
   const navigate = useNavigate();
   const [flats, setFlats] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const activeSocietyId = localStorage.getItem('currentGatekeeperSocietyId');
 
   useEffect(() => {
     const fetchFlats = async () => {
+      if (!activeSocietyId) return;
+
       const { data, error } = await supabase
         .from('flats')
         .select('*')
+        .eq('society_id', activeSocietyId)
         .order('flat_number', { ascending: true });
 
       if (data) {
@@ -25,7 +29,7 @@ export const FlatsDirectory = () => {
     // Constant explicit sync to fix disabled Postgres Publication bug in Supabase
     const interval = setInterval(fetchFlats, 3000);
     return () => clearInterval(interval);
-  }, []);
+  }, [activeSocietyId]);
 
   const filtered = flats.filter(f => 
     f.flat_number.toLowerCase().includes(searchTerm.toLowerCase()) || 

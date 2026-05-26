@@ -6,14 +6,30 @@ import { supabase } from '../../supabaseClient';
 export const ActiveVisitors = () => {
   const navigate = useNavigate();
   const [activeVisitors, setActiveVisitors] = useState([]);
+  const activeSocietyId = localStorage.getItem('currentGatekeeperSocietyId');
 
   useEffect(() => {
     const fetchActive = async () => {
+      if (!activeSocietyId) return;
+
+      const { data: flatsData } = await supabase
+        .from('flats')
+        .select('flat_number')
+        .eq('society_id', activeSocietyId);
+
+      if (!flatsData || flatsData.length === 0) {
+        setActiveVisitors([]);
+        return;
+      }
+
+      const flatNumbers = flatsData.map(f => f.flat_number);
+
       const { data, error } = await supabase
         .from('visitors')
         .select('*')
         .eq('status', 'approved')
         .is('check_out_time', null)
+        .in('flat_number', flatNumbers)
         .order('created_at', { ascending: false });
 
       if (data) {
@@ -24,7 +40,7 @@ export const ActiveVisitors = () => {
     fetchActive();
     const interval = setInterval(fetchActive, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [activeSocietyId]);
 
   const handleCheckout = async (id) => {
     const { error } = await supabase

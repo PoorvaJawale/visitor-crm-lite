@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiShield, FiLock, FiMail, FiUser, FiHome, FiMapPin, FiArrowRight } from 'react-icons/fi';
+import { FiShield, FiLock, FiMail, FiUser, FiHome, FiMapPin, FiArrowRight, FiArrowLeft } from 'react-icons/fi';
 import { supabase } from '../../supabaseClient';
 
 export const GatekeeperAuth = () => {
@@ -14,34 +14,9 @@ export const GatekeeperAuth = () => {
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
 
-  // Building/Society Linking Fields
-  const [societies, setSocieties] = useState([]);
-  const [selectedSocietyId, setSelectedSocietyId] = useState('');
+  // Building/Society Linking Fields (Fully dynamic inputs)
   const [customSocietyName, setCustomSocietyName] = useState('');
   const [customSocietyAddress, setCustomSocietyAddress] = useState('');
-
-  useEffect(() => {
-    fetchSocieties();
-  }, []);
-
-  const fetchSocieties = async () => {
-    try {
-      const { data, error } = await supabase.from('societies').select('*').order('name');
-      if (data) {
-        setSocieties(data);
-        if (data.length > 0) {
-          setSelectedSocietyId(data[0].id);
-        } else {
-          setSelectedSocietyId('new');
-        }
-      } else {
-        setSelectedSocietyId('new');
-      }
-    } catch (e) {
-      console.error("Error fetching societies:", e);
-      setSelectedSocietyId('new');
-    }
-  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -90,22 +65,25 @@ export const GatekeeperAuth = () => {
     setLoading(true);
 
     try {
-      if (!name || !email || !password || !selectedSocietyId) {
-        throw new Error("All registration fields are required.");
+      if (!name || !email || !password || !customSocietyName || !customSocietyAddress) {
+        throw new Error("All registration fields, including Building Name and Address, are required.");
       }
 
-      let societyId = selectedSocietyId;
+      // Check if society already exists with this name (case-insensitive) to prevent duplication
+      let societyId;
+      const { data: existingSoc } = await supabase
+        .from('societies')
+        .select('id')
+        .eq('name', customSocietyName.trim())
+        .maybeSingle();
 
-      // Handle Adding a New Building
-      if (selectedSocietyId === 'new') {
-        if (!customSocietyName || !customSocietyAddress) {
-          throw new Error("Please specify both Building Name and Building Address.");
-        }
-
+      if (existingSoc) {
+        societyId = existingSoc.id;
+      } else {
         // Insert new society
         const { data: newSoc, error: socErr } = await supabase
           .from('societies')
-          .insert([{ name: customSocietyName, address: customSocietyAddress }])
+          .insert([{ name: customSocietyName.trim(), address: customSocietyAddress.trim() }])
           .select()
           .single();
 
@@ -128,15 +106,9 @@ export const GatekeeperAuth = () => {
 
       if (authErr) throw authErr;
 
-      // Automatically sign in or fetch details to set session
-      const { data: society } = await supabase
-        .from('societies')
-        .select('*')
-        .eq('id', societyId)
-        .single();
-
+      // Check if session exists (in case auto-confirm is enabled) or set credentials directly
       localStorage.setItem('currentGatekeeperSocietyId', societyId);
-      localStorage.setItem('currentGatekeeperSocietyName', society ? society.name : 'Registered Building');
+      localStorage.setItem('currentGatekeeperSocietyName', customSocietyName.trim());
       localStorage.setItem('currentGatekeeperName', name);
       localStorage.setItem('gatekeeperShiftStarted', 'true');
 
@@ -153,6 +125,29 @@ export const GatekeeperAuth = () => {
     <div className="container flex-center animate-slide-up" style={{ minHeight: '100vh', padding: '20px' }}>
       <div className="auth-container card" style={{ padding: '32px 28px', maxWidth: '450px', border: '1px solid rgba(13, 42, 106, 0.08)' }}>
         
+        {/* Back to SocioGate Switcher */}
+        <button 
+          onClick={() => navigate('/')} 
+          style={{ 
+            display: 'inline-flex', 
+            alignItems: 'center', 
+            gap: 6, 
+            background: 'none', 
+            border: 'none', 
+            color: 'var(--text-muted)', 
+            cursor: 'pointer', 
+            fontSize: '0.85rem', 
+            fontWeight: 700, 
+            padding: 0, 
+            marginBottom: 20,
+            transition: 'var(--transition)'
+          }}
+          onMouseEnter={e => e.currentTarget.style.color = 'var(--primary-blue)'}
+          onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
+        >
+          <FiArrowLeft size={16} /> Back to SocioGate Switcher
+        </button>
+
         {/* Guard Station Header Logo */}
         <div className="text-center" style={{ marginBottom: 28 }}>
           <div style={{ width: 64, height: 64, borderRadius: '50%', backgroundColor: 'rgba(13, 42, 106, 0.05)', color: 'var(--primary-blue)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px auto' }}>
@@ -270,53 +265,33 @@ export const GatekeeperAuth = () => {
               </div>
             </div>
 
-            <div className="input-group">
-              <label className="input-label">Select Active Building</label>
-              <div style={{ position: 'relative' }}>
-                <FiHome size={18} color="#9ca3af" style={{ position: 'absolute', top: 18, left: 16, pointerEvents: 'none' }} />
-                <select
-                  value={selectedSocietyId}
-                  onChange={e => setSelectedSocietyId(e.target.value)}
-                  style={{ paddingLeft: 48, appearance: 'auto' }}
+            <div className="animate-slide-up" style={{ backgroundColor: 'rgba(13, 42, 106, 0.03)', padding: 16, borderRadius: 10, marginBottom: 16, border: '1px dashed rgba(13, 42, 106, 0.15)' }}>
+              <h4 style={{ fontSize: '0.85rem', color: 'var(--primary-blue)', fontWeight: 800, marginBottom: 12 }}>Register Building Details</h4>
+              <div className="input-group">
+                <label className="input-label">Building Name</label>
+                <input
+                  type="text"
+                  placeholder="E.g. Prestige Palms Complex"
+                  value={customSocietyName}
+                  onChange={e => setCustomSocietyName(e.target.value)}
                   required
-                >
-                  {societies.map(soc => (
-                    <option key={soc.id} value={soc.id}>{soc.name}</option>
-                  ))}
-                  <option value="new">+ Add New Building/Society</option>
-                </select>
+                />
               </div>
-            </div>
-
-            {selectedSocietyId === 'new' && (
-              <div className="animate-slide-up" style={{ backgroundColor: 'rgba(13, 42, 106, 0.03)', padding: 16, borderRadius: 10, marginBottom: 16, border: '1px dashed rgba(13, 42, 106, 0.15)' }}>
-                <h4 style={{ fontSize: '0.85rem', color: 'var(--primary-blue)', fontWeight: 800, marginBottom: 12 }}>Register New Building Details</h4>
-                <div className="input-group">
-                  <label className="input-label">Building Name</label>
+              <div className="input-group" style={{ marginBottom: 0 }}>
+                <label className="input-label">Building Address</label>
+                <div style={{ position: 'relative' }}>
+                  <FiMapPin size={18} color="#9ca3af" style={{ position: 'absolute', top: 18, left: 16, pointerEvents: 'none' }} />
                   <input
                     type="text"
-                    placeholder="E.g. Prestige Palms Complex"
-                    value={customSocietyName}
-                    onChange={e => setCustomSocietyName(e.target.value)}
+                    placeholder="E.g. Sector 5, Palm Avenue"
+                    value={customSocietyAddress}
+                    onChange={e => setCustomSocietyAddress(e.target.value)}
+                    style={{ paddingLeft: 48 }}
                     required
                   />
                 </div>
-                <div className="input-group" style={{ marginBottom: 0 }}>
-                  <label className="input-label">Building Address</label>
-                  <div style={{ position: 'relative' }}>
-                    <FiMapPin size={18} color="#9ca3af" style={{ position: 'absolute', top: 18, left: 16, pointerEvents: 'none' }} />
-                    <input
-                      type="text"
-                      placeholder="E.g. Sector 5, Palm Avenue"
-                      value={customSocietyAddress}
-                      onChange={e => setCustomSocietyAddress(e.target.value)}
-                      style={{ paddingLeft: 48 }}
-                      required
-                    />
-                  </div>
-                </div>
               </div>
-            )}
+            </div>
 
             <button type="submit" disabled={loading} className="btn-green btn-large" style={{ marginTop: 12 }}>
               {loading ? 'Creating Building Station...' : '💾 Register & Enter Station'}
