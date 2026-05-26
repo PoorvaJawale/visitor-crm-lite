@@ -200,7 +200,7 @@ export const ResidentAuth = () => {
         societyId = newSoc.id;
       }
 
-      const flatNumFormatted = flatNumber.toUpperCase();
+      const flatNumFormatted = flatNumber.toUpperCase().replace(/[\s-]/g, '');
 
       // Find or create flat
       let { data: flat, error: flatFetchErr } = await supabase
@@ -342,7 +342,7 @@ export const ResidentAuth = () => {
                   type="text"
                   placeholder="E.g. A-605"
                   value={flatNumber}
-                  onChange={e => setFlatNumber(e.target.value)}
+                  onChange={e => setFlatNumber(e.target.value.toUpperCase().replace(/[\s-]/g, ''))}
                   style={{ paddingLeft: 48 }}
                   required
                 />

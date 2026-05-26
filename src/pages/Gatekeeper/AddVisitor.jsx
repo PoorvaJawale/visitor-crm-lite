@@ -42,7 +42,7 @@ export const AddVisitor = () => {
           .from('flats')
           .select('id')
           .eq('society_id', activeSocietyId)
-          .eq('flat_number', formData.flatNumber.toUpperCase())
+          .eq('flat_number', formData.flatNumber.toUpperCase().replace(/[\s-]/g, ''))
           .maybeSingle();
 
         if (flat) {
@@ -295,7 +295,7 @@ export const AddVisitor = () => {
                 type="text" 
                 placeholder="E.g. A-101" 
                 value={formData.flatNumber}
-                onChange={e => setFormData({...formData, flatNumber: e.target.value.toUpperCase()})}
+                onChange={e => setFormData({...formData, flatNumber: e.target.value.toUpperCase().replace(/[\s-]/g, '')})}
                 style={{ paddingLeft: 48 }}
                 required
                 disabled={selectedPass !== null}
