@@ -72,6 +72,7 @@ export const ResidentDashboard = () => {
 
   // Vehicles State
   const [vehicles, setVehicles] = useState([]);
+  const [guardPhone, setGuardPhone] = useState('');
   const [showAddVehicle, setShowAddVehicle] = useState(false);
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [vehicleType, setVehicleType] = useState('Car');
@@ -96,6 +97,17 @@ export const ResidentDashboard = () => {
     }
 
     setResident({ flat, name, flatId, societyId, societyName, role });
+
+    if (societyId) {
+      const { data: socData } = await supabase
+        .from('societies')
+        .select('phone')
+        .eq('id', societyId)
+        .maybeSingle();
+      if (socData) {
+        setGuardPhone(socData.phone || '');
+      }
+    }
 
     // Fetch user's registered properties (to enable switcher)
     const { data: { session } } = await supabase.auth.getSession();
@@ -221,7 +233,7 @@ export const ResidentDashboard = () => {
     if (!resident.societyId) return;
     const { data } = await supabase
       .from('flats')
-      .select('*, flat_members(name, role)')
+      .select('*, flat_members(name, role, phone)')
       .eq('society_id', resident.societyId)
       .neq('flat_number', resident.flat);
     if (data) setNeighbors(data);
@@ -750,7 +762,18 @@ export const ResidentDashboard = () => {
       {activeSubTab === 'home' && (
         <div className="animate-slide-up">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 24 }}>
-            <button onClick={() => window.startWebRTCCall && window.startWebRTCCall('gatekeeper')} style={{ backgroundColor: 'var(--success-green)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 16, borderRadius: 12 }}>
+            <button 
+              onClick={() => {
+                if (guardPhone) {
+                  window.location.href = `tel:${guardPhone}`;
+                } else if (window.startWebRTCCall) {
+                  window.startWebRTCCall('gatekeeper');
+                } else {
+                  alert("Security Gate station phone number is not registered yet.");
+                }
+              }}
+              style={{ backgroundColor: 'var(--success-green)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 16, borderRadius: 12 }}
+            >
               <FiPhoneCall size={24} />
               <span style={{ fontSize: '0.8rem' }}>Call Main Gate</span>
             </button>
@@ -1378,14 +1401,23 @@ export const ResidentDashboard = () => {
                       <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700 }}>Flat {flat.flat_number}</h4>
                       <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                         {flat.flat_members && flat.flat_members.length > 0 
-                          ? flat.flat_members.map(m => m.name).join(', ') 
+                          ? flat.flat_members.map(m => `${m.name} (${m.role})${m.phone ? ` 📞 ${m.phone}` : ''}`).join(', ') 
                           : 'Vacant Flat'}
                       </p>
                     </div>
                   </div>
 
                   <button 
-                    onClick={() => window.startWebRTCCall && window.startWebRTCCall(flat.flat_number)}
+                    onClick={() => {
+                      const firstMember = flat.flat_members?.[0];
+                      if (firstMember && firstMember.phone) {
+                        window.location.href = `tel:${firstMember.phone}`;
+                      } else if (window.startWebRTCCall) {
+                        window.startWebRTCCall(flat.flat_number);
+                      } else {
+                        alert("Neighbor mobile number is not registered yet.");
+                      }
+                    }}
                     style={{
                       backgroundColor: 'var(--success-green)',
                       color: 'white',

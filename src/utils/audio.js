@@ -50,12 +50,23 @@ export const playOverstayAlarm = () => {
   } catch(e) { console.error("Audio playback prevented:", e); }
 };
 
-export const playPanicAlarm = () => {
+export const playPanicAlarm = (flatNumber = '') => {
   try {
     // Loud siren alternating high/low
-    for(let i=0; i<10; i++) {
+    for(let i=0; i<4; i++) {
       setTimeout(() => playTone(880, 'square', 0.2, 0.8), i * 400); // High
       setTimeout(() => playTone(440, 'square', 0.2, 0.8), (i * 400) + 200); // Low
+    }
+
+    // Dynamic emergency voice broadcast using Web Speech API
+    if ('speechSynthesis' in window && flatNumber) {
+      window.speechSynthesis.cancel(); // Clear any ongoing speech
+      const text = `Emergency! S.O.S. alert triggered from flat ${flatNumber}! Please assist immediately!`;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.95; // Slightly slower for clear emergency instructions
+      utterance.pitch = 1.0;
+      utterance.volume = 1.0;
+      window.speechSynthesis.speak(utterance);
     }
   } catch(e) { console.error("Audio playback prevented:", e); }
 };

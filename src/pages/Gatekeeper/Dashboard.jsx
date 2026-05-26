@@ -79,18 +79,30 @@ export const Dashboard = () => {
     }, 3000);
 
     const checkPanicAlerts = async () => {
+      if (!activeSocietyId) return;
+
       const { data } = await supabase
         .from('panic_alerts')
         .select('*')
         .eq('status', 'active')
-        .order('created_at', { ascending: false })
-        .limit(1);
-      
+        .order('created_at', { ascending: false });
+
       if (data && data.length > 0) {
-        setPanicAlert(data[0]);
-      } else {
-        setPanicAlert(null);
+        const { data: flatsData } = await supabase
+          .from('flats')
+          .select('flat_number')
+          .eq('society_id', activeSocietyId);
+
+        if (flatsData && flatsData.length > 0) {
+          const flatNumbers = flatsData.map(f => f.flat_number);
+          const activeAlert = data.find(alert => flatNumbers.includes(alert.flat_number));
+          if (activeAlert) {
+            setPanicAlert(activeAlert);
+            return;
+          }
+        }
       }
+      setPanicAlert(null);
     };
     checkPanicAlerts();
 
@@ -98,9 +110,12 @@ export const Dashboard = () => {
   }, [activeSocietyId]);
 
   const fetchNotices = async () => {
+    if (!activeSocietyId) return;
+
     const { data } = await supabase
       .from('notices')
       .select('*, societies(name)')
+      .eq('society_id', activeSocietyId)
       .order('is_pinned', { ascending: false })
       .order('created_at', { ascending: false });
     if (data) setNotices(data);
@@ -268,7 +283,7 @@ export const Dashboard = () => {
 
   useEffect(() => {
     if (panicAlert) {
-      playPanicAlarm();
+      playPanicAlarm(panicAlert.flat_number);
     }
   }, [panicAlert]);
 

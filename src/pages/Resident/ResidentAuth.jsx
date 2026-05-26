@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiHome, FiUser, FiArrowRight, FiTag, FiMail, FiLock, FiGlobe, FiAlertCircle, FiArrowLeft } from 'react-icons/fi';
+import { FiHome, FiUser, FiArrowRight, FiTag, FiMail, FiLock, FiGlobe, FiAlertCircle, FiArrowLeft, FiPhone } from 'react-icons/fi';
 import { supabase } from '../../supabaseClient';
 
 export const ResidentAuth = () => {
@@ -14,10 +14,9 @@ export const ResidentAuth = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   
   // Property Linkage Fields (Used during Sign Up or if logged-in user has no properties)
-  const [societies, setSocieties] = useState([]);
-  const [selectedSocietyId, setSelectedSocietyId] = useState('');
   const [customSocietyName, setCustomSocietyName] = useState('');
   const [flatNumber, setFlatNumber] = useState('');
   const [occupancyRole, setOccupancyRole] = useState('member'); // 'owner' | 'tenant' | 'family_member'
@@ -48,8 +47,9 @@ export const ResidentAuth = () => {
               localStorage.setItem('currentResidentSocietyId', first.flats.society_id);
               localStorage.setItem('currentResidentSocietyName', first.flats.societies.name);
               localStorage.setItem('currentResidentRole', first.role);
+              localStorage.setItem('currentResidentPhone', first.phone || '');
             }
-            navigate('/resident/dash');
+            navigate('/resident/dash', { replace: true });
             return;
           } else {
             setTempUserId(session.user.id);
@@ -63,7 +63,6 @@ export const ResidentAuth = () => {
       }
     };
     checkSession();
-    fetchSocieties();
   }, [navigate]);
 
   const handleSignOut = async () => {
@@ -77,29 +76,15 @@ export const ResidentAuth = () => {
       setEmail('');
       setPassword('');
       setFullName('');
+      setPhone('');
+      setCustomSocietyName('');
+      setFlatNumber('');
       setErrorMessage('');
       setSuccessMessage('');
     } catch (err) {
       console.error("Sign out failed", err);
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const fetchSocieties = async () => {
-    try {
-      const { data, error } = await supabase.from('societies').select('*').order('name');
-      if (data && data.length > 0) {
-        setSocieties(data);
-        setSelectedSocietyId(data[0].id);
-      } else {
-        setSocieties([]);
-        setSelectedSocietyId('new');
-      }
-    } catch (err) {
-      console.error("Failed to load societies", err);
-      setSocieties([]);
-      setSelectedSocietyId('new');
     }
   };
 
@@ -111,14 +96,10 @@ export const ResidentAuth = () => {
 
     try {
       if (authMode === 'login') {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email,
-          password
-        });
-
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
 
-        // Fetch properties
+        // Fetch property details
         const { data: members, error: memberErr } = await supabase
           .from('flat_members')
           .select('*, flats(*, societies(*))')
@@ -134,6 +115,7 @@ export const ResidentAuth = () => {
           localStorage.setItem('currentResidentSocietyId', first.flats.society_id);
           localStorage.setItem('currentResidentSocietyName', first.flats.societies.name);
           localStorage.setItem('currentResidentRole', first.role);
+          localStorage.setItem('currentResidentPhone', first.phone || '');
           navigate('/resident/dash');
         } else {
           setTempUserId(data.user.id);
@@ -141,12 +123,17 @@ export const ResidentAuth = () => {
         }
 
       } else if (authMode === 'signup') {
+        if (!phone) {
+          throw new Error("Mobile Number is required to create an account.");
+        }
+
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
             data: {
-              full_name: fullName
+              full_name: fullName,
+              phone: phone
             }
           }
         });
@@ -185,6 +172,9 @@ export const ResidentAuth = () => {
     try {
       if (!customSocietyName) {
         throw new Error("Building Name is required.");
+      }
+      if (!phone) {
+        throw new Error("Your Mobile Number is required.");
       }
 
       const trimmedName = customSocietyName.trim();
@@ -239,7 +229,8 @@ export const ResidentAuth = () => {
           user_id: tempUserId,
           name: fullName || email.split('@')[0],
           role: occupancyRole,
-          occupancy_status: occupancyStatus
+          occupancy_status: occupancyStatus,
+          phone: phone.trim() // Save mobile number to flat member!
         }])
         .select('*, flats(*, societies(*))')
         .single();
@@ -253,12 +244,12 @@ export const ResidentAuth = () => {
       localStorage.setItem('currentResidentSocietyId', member.flats.society_id);
       localStorage.setItem('currentResidentSocietyName', member.flats.societies.name);
       localStorage.setItem('currentResidentRole', member.role);
+      localStorage.setItem('currentResidentPhone', member.phone || '');
 
       navigate('/resident/dash');
-
     } catch (err) {
       console.error(err);
-      setErrorMessage(err.message || "Failed to link property. Please verify your data.");
+      setErrorMessage(err.message || "Failed to link property flat.");
     } finally {
       setIsSubmitting(false);
     }
@@ -358,6 +349,22 @@ export const ResidentAuth = () => {
               </div>
             </div>
 
+            {/* Mobile Number */}
+            <div className="input-group">
+              <label className="input-label">Your Mobile Number</label>
+              <div style={{ position: 'relative' }}>
+                <FiPhone size={20} color="#94a3b8" style={{ position: 'absolute', top: 18, left: 16, pointerEvents: 'none' }} />
+                <input
+                  type="tel"
+                  placeholder="E.g. +91 98765 43210"
+                  value={phone}
+                  onChange={e => setPhone(e.target.value)}
+                  style={{ paddingLeft: 48 }}
+                  required
+                />
+              </div>
+            </div>
+
             {/* Occupancy Status & Role */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="input-group">
@@ -388,7 +395,7 @@ export const ResidentAuth = () => {
                     <option value="Occupied">Occupied</option>
                     <option value="Vacant">Vacant</option>
                     <option value="Rented">Rented</option>
-                    <option value="Under Maintenance">Under Maint.</option>
+                    <option value="Under Maintenance">Maintenance</option>
                   </select>
                 </div>
               </div>
@@ -463,20 +470,37 @@ export const ResidentAuth = () => {
 
         <form onSubmit={handleAuthentication}>
           {authMode === 'signup' && (
-            <div className="input-group">
-              <label className="input-label">Full Name</label>
-              <div style={{ position: 'relative' }}>
-                <FiUser size={20} color="#94a3b8" style={{ position: 'absolute', top: 18, left: 16, pointerEvents: 'none' }} />
-                <input
-                  type="text"
-                  placeholder="E.g. John Doe"
-                  value={fullName}
-                  onChange={e => setFullName(e.target.value)}
-                  style={{ paddingLeft: 48 }}
-                  required
-                />
+            <>
+              <div className="input-group">
+                <label className="input-label">Full Name</label>
+                <div style={{ position: 'relative' }}>
+                  <FiUser size={20} color="#94a3b8" style={{ position: 'absolute', top: 18, left: 16, pointerEvents: 'none' }} />
+                  <input
+                    type="text"
+                    placeholder="E.g. John Doe"
+                    value={fullName}
+                    onChange={e => setFullName(e.target.value)}
+                    style={{ paddingLeft: 48 }}
+                    required
+                  />
+                </div>
               </div>
-            </div>
+
+              <div className="input-group">
+                <label className="input-label">Mobile Number</label>
+                <div style={{ position: 'relative' }}>
+                  <FiPhone size={20} color="#94a3b8" style={{ position: 'absolute', top: 18, left: 16, pointerEvents: 'none' }} />
+                  <input
+                    type="tel"
+                    placeholder="E.g. +91 98765 43210"
+                    value={phone}
+                    onChange={e => setPhone(e.target.value)}
+                    style={{ paddingLeft: 48 }}
+                    required
+                  />
+                </div>
+              </div>
+            </>
           )}
 
           <div className="input-group">
@@ -523,23 +547,28 @@ export const ResidentAuth = () => {
           )}
 
           <button type="submit" disabled={isSubmitting} className="btn-large btn-green" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 24 }}>
-            {isSubmitting ? 'Processing...' : authMode === 'login' ? 'Sign In' : authMode === 'signup' ? 'Create Account' : 'Send Reset Link'} 
-            <FiArrowRight size={24} />
+            {authMode === 'login' ? 'Sign In & Enter' : authMode === 'signup' ? 'Create Account' : 'Send Recovery Email'} <FiArrowRight size={24} />
           </button>
         </form>
-
-        <div className="text-center" style={{ marginTop: 24, fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+        
+        <div className="text-center" style={{ marginTop: 24 }}>
           {authMode === 'login' ? (
-            <p>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
               Don't have an account?{' '}
-              <span onClick={() => { setAuthMode('signup'); setErrorMessage(''); setSuccessMessage(''); }} style={{ color: 'var(--primary-orange)', cursor: 'pointer', fontWeight: 700 }}>
+              <span 
+                onClick={() => { setAuthMode('signup'); setErrorMessage(''); setSuccessMessage(''); }} 
+                style={{ color: 'var(--primary-orange)', cursor: 'pointer', fontWeight: 700 }}
+              >
                 Sign Up
               </span>
             </p>
           ) : (
-            <p>
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
               Already have an account?{' '}
-              <span onClick={() => { setAuthMode('login'); setErrorMessage(''); setSuccessMessage(''); }} style={{ color: 'var(--primary-orange)', cursor: 'pointer', fontWeight: 700 }}>
+              <span 
+                onClick={() => { setAuthMode('login'); setErrorMessage(''); setSuccessMessage(''); }} 
+                style={{ color: 'var(--primary-orange)', cursor: 'pointer', fontWeight: 700 }}
+              >
                 Sign In
               </span>
             </p>

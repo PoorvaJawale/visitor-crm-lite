@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiShield, FiLock, FiMail, FiUser, FiHome, FiMapPin, FiArrowRight, FiArrowLeft } from 'react-icons/fi';
+import { FiShield, FiLock, FiMail, FiUser, FiHome, FiMapPin, FiArrowRight, FiArrowLeft, FiPhone } from 'react-icons/fi';
 import { supabase } from '../../supabaseClient';
 
 export const GatekeeperAuth = () => {
@@ -17,6 +17,7 @@ export const GatekeeperAuth = () => {
   // Building/Society Linking Fields (Fully dynamic inputs)
   const [customSocietyName, setCustomSocietyName] = useState('');
   const [customSocietyAddress, setCustomSocietyAddress] = useState('');
+  const [customSocietyPhone, setCustomSocietyPhone] = useState('');
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -49,6 +50,7 @@ export const GatekeeperAuth = () => {
       localStorage.setItem('currentGatekeeperSocietyId', society.id);
       localStorage.setItem('currentGatekeeperSocietyName', society.name);
       localStorage.setItem('currentGatekeeperName', metadata.name || 'Security Station');
+      localStorage.setItem('currentGatekeeperPhone', society.phone || '');
       localStorage.setItem('gatekeeperShiftStarted', 'true'); // Auto-start shift upon login
 
       navigate('/gatekeeper');
@@ -65,8 +67,8 @@ export const GatekeeperAuth = () => {
     setLoading(true);
 
     try {
-      if (!name || !email || !password || !customSocietyName || !customSocietyAddress) {
-        throw new Error("All registration fields, including Building Name and Address, are required.");
+      if (!name || !email || !password || !customSocietyName || !customSocietyAddress || !customSocietyPhone) {
+        throw new Error("All registration fields, including Building Name, Address, and Phone, are required.");
       }
 
       // Check if society already exists with this name (case-insensitive) to prevent duplication
@@ -83,7 +85,11 @@ export const GatekeeperAuth = () => {
         // Insert new society
         const { data: newSoc, error: socErr } = await supabase
           .from('societies')
-          .insert([{ name: customSocietyName.trim(), address: customSocietyAddress.trim() }])
+          .insert([{ 
+            name: customSocietyName.trim(), 
+            address: customSocietyAddress.trim(), 
+            phone: customSocietyPhone.trim() 
+          }])
           .select()
           .single();
 
@@ -110,6 +116,7 @@ export const GatekeeperAuth = () => {
       localStorage.setItem('currentGatekeeperSocietyId', societyId);
       localStorage.setItem('currentGatekeeperSocietyName', customSocietyName.trim());
       localStorage.setItem('currentGatekeeperName', name);
+      localStorage.setItem('currentGatekeeperPhone', customSocietyPhone.trim());
       localStorage.setItem('gatekeeperShiftStarted', 'true');
 
       alert("Building Station successfully registered!");
@@ -277,7 +284,7 @@ export const GatekeeperAuth = () => {
                   required
                 />
               </div>
-              <div className="input-group" style={{ marginBottom: 0 }}>
+              <div className="input-group" style={{ marginBottom: 16 }}>
                 <label className="input-label">Building Address</label>
                 <div style={{ position: 'relative' }}>
                   <FiMapPin size={18} color="#9ca3af" style={{ position: 'absolute', top: 18, left: 16, pointerEvents: 'none' }} />
@@ -286,6 +293,20 @@ export const GatekeeperAuth = () => {
                     placeholder="E.g. Sector 5, Palm Avenue"
                     value={customSocietyAddress}
                     onChange={e => setCustomSocietyAddress(e.target.value)}
+                    style={{ paddingLeft: 48 }}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="input-group" style={{ marginBottom: 0 }}>
+                <label className="input-label">Gatekeeper / Station Phone Number</label>
+                <div style={{ position: 'relative' }}>
+                  <FiPhone size={18} color="#9ca3af" style={{ position: 'absolute', top: 18, left: 16, pointerEvents: 'none' }} />
+                  <input
+                    type="tel"
+                    placeholder="E.g. +91 98765 43210"
+                    value={customSocietyPhone}
+                    onChange={e => setCustomSocietyPhone(e.target.value)}
                     style={{ paddingLeft: 48 }}
                     required
                   />

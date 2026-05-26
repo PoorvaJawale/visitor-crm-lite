@@ -151,3 +151,7 @@ CREATE TABLE IF NOT EXISTS panic_alerts (
   status TEXT DEFAULT 'active',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Update tables for Dynamic Calling Feature
+ALTER TABLE societies ADD COLUMN IF NOT EXISTS phone TEXT;
+ALTER TABLE flat_members ADD COLUMN IF NOT EXISTS phone TEXT;

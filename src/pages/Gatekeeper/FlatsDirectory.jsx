@@ -15,7 +15,7 @@ export const FlatsDirectory = () => {
 
       const { data, error } = await supabase
         .from('flats')
-        .select('*')
+        .select('*, flat_members(*)')
         .eq('society_id', activeSocietyId)
         .order('flat_number', { ascending: true });
 
@@ -31,10 +31,11 @@ export const FlatsDirectory = () => {
     return () => clearInterval(interval);
   }, [activeSocietyId]);
 
-  const filtered = flats.filter(f => 
-    f.flat_number.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    f.resident_name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filtered = flats.filter(f => {
+    const flatNumMatch = f.flat_number.toLowerCase().includes(searchTerm.toLowerCase());
+    const memberNameMatch = f.flat_members && f.flat_members.some(m => m.name.toLowerCase().includes(searchTerm.toLowerCase()));
+    return flatNumMatch || memberNameMatch;
+  });
 
   return (
     <>
@@ -77,27 +78,26 @@ export const FlatsDirectory = () => {
                 </div>
                 <div>
                   <h3 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0, color: 'var(--text-main)' }}>{flat.flat_number}</h3>
-                  <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '4px 0 0 0', fontWeight: 500 }}>{flat.resident_name}</p>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '4px 0 0 0', fontWeight: 500 }}>
+                    {flat.flat_members && flat.flat_members.length > 0 
+                      ? flat.flat_members.map(m => `${m.name} (${m.role})${m.phone ? ` 📞 ${m.phone}` : ''}`).join(', ') 
+                      : 'Vacant Flat'}
+                  </p>
                 </div>
               </div>
               
               <div style={{ display: 'flex', gap: '8px' }}>
-                <div style={{
-                  backgroundColor: flat.occupancy_type === 'owner' ? 'rgba(13, 42, 106, 0.1)' : 'rgba(243, 112, 33, 0.15)',
-                  color: flat.occupancy_type === 'owner' ? 'var(--primary-blue)' : 'var(--primary-orange)',
-                  padding: '6px 14px',
-                  borderRadius: '8px',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}>
-                  {flat.occupancy_type}
-                </div>
                 <button 
-                  onClick={() => window.startWebRTCCall && window.startWebRTCCall(flat.flat_number)}
+                  onClick={() => {
+                    const firstMember = flat.flat_members?.[0];
+                    if (firstMember && firstMember.phone) {
+                      window.location.href = `tel:${firstMember.phone}`;
+                    } else if (window.startWebRTCCall) {
+                      window.startWebRTCCall(flat.flat_number);
+                    } else {
+                      alert("Resident mobile number is not registered yet.");
+                    }
+                  }}
                   style={{
                     backgroundColor: 'var(--success-green)',
                     color: 'white',
