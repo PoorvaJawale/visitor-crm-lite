@@ -7,7 +7,7 @@ import {
   FiGlobe, FiShare2, FiGrid, FiTrash2, FiAlertCircle, FiHome 
 } from 'react-icons/fi';
 import { playHomeownerAlert } from '../../utils/audio';
-import { supabase } from '../../supabaseClient';
+import { supabase, getFlatNumberVariants } from '../../supabaseClient';
 import { PanicButton } from '../../components/PanicButton';
 
 export const ResidentDashboard = () => {
@@ -174,10 +174,11 @@ export const ResidentDashboard = () => {
   };
 
   const fetchMyVisitors = async () => {
+    const variants = getFlatNumberVariants(resident.flat);
     const { data } = await supabase
       .from('visitors')
       .select('*')
-      .eq('flat_number', resident.flat)
+      .in('flat_number', variants)
       .order('created_at', { ascending: false });
 
     if (data) {
@@ -392,20 +393,22 @@ export const ResidentDashboard = () => {
         societyId = newSoc.id;
       }
 
-      const flatNumFormatted = newFlatNumber.toUpperCase().replace(/[\s-]/g, '');
+      const rawFlatUpper = newFlatNumber.toUpperCase().trim();
+      const variants = getFlatNumberVariants(rawFlatUpper);
 
-      // Find or create flat
+      // Find if flat exists using any of the variants (with space, without, with dash)
       let { data: flat } = await supabase
         .from('flats')
         .select('*')
         .eq('society_id', societyId)
-        .eq('flat_number', flatNumFormatted)
+        .in('flat_number', variants)
         .maybeSingle();
 
       if (!flat) {
+        // If not found, insert flat with raw capitalized spelling
         const { data: newFlat, error: flatCreateErr } = await supabase
           .from('flats')
-          .insert([{ society_id: societyId, flat_number: flatNumFormatted }])
+          .insert([{ society_id: societyId, flat_number: rawFlatUpper }])
           .select()
           .single();
         if (flatCreateErr) throw flatCreateErr;
@@ -686,7 +689,7 @@ export const ResidentDashboard = () => {
                   type="text" 
                   placeholder="E.g. B-202" 
                   value={newFlatNumber}
-                  onChange={e => setNewFlatNumber(e.target.value.toUpperCase().replace(/[\s-]/g, ''))}
+                  onChange={e => setNewFlatNumber(e.target.value.toUpperCase())}
                   required
                 />
               </div>

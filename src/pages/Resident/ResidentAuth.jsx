@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiHome, FiUser, FiArrowRight, FiTag, FiMail, FiLock, FiGlobe, FiAlertCircle, FiArrowLeft, FiPhone } from 'react-icons/fi';
-import { supabase } from '../../supabaseClient';
+import { supabase, getFlatNumberVariants } from '../../supabaseClient';
 
 export const ResidentAuth = () => {
   const navigate = useNavigate();
@@ -200,20 +200,22 @@ export const ResidentAuth = () => {
         societyId = newSoc.id;
       }
 
-      const flatNumFormatted = flatNumber.toUpperCase().replace(/[\s-]/g, '');
+      const rawFlatUpper = flatNumber.toUpperCase().trim();
+      const variants = getFlatNumberVariants(rawFlatUpper);
 
-      // Find or create flat
-      let { data: flat, error: flatFetchErr } = await supabase
+      // Find if flat exists using any of the variants (with space, without, with dash)
+      let { data: flat } = await supabase
         .from('flats')
         .select('*')
         .eq('society_id', societyId)
-        .eq('flat_number', flatNumFormatted)
+        .in('flat_number', variants)
         .maybeSingle();
 
       if (!flat) {
+        // If not found, insert flat with raw capitalized spelling
         const { data: newFlat, error: flatCreateErr } = await supabase
           .from('flats')
-          .insert([{ society_id: societyId, flat_number: flatNumFormatted }])
+          .insert([{ society_id: societyId, flat_number: rawFlatUpper }])
           .select()
           .single();
 
@@ -342,7 +344,7 @@ export const ResidentAuth = () => {
                   type="text"
                   placeholder="E.g. A-605"
                   value={flatNumber}
-                  onChange={e => setFlatNumber(e.target.value.toUpperCase().replace(/[\s-]/g, ''))}
+                  onChange={e => setFlatNumber(e.target.value.toUpperCase())}
                   style={{ paddingLeft: 48 }}
                   required
                 />

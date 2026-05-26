@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CameraCapture } from '../../components/CameraCapture';
 import { FiCamera, FiUser, FiHome, FiFileText, FiPhone, FiStar, FiCheckCircle, FiArrowLeft } from 'react-icons/fi';
-import { supabase } from '../../supabaseClient';
+import { supabase, getFlatNumberVariants } from '../../supabaseClient';
 
 export const AddVisitor = () => {
   const navigate = useNavigate();
@@ -37,19 +37,20 @@ export const AddVisitor = () => {
       }
 
       try {
-        // First find flat strictly belonging to the guard's linked building/society
-        const { data: flat } = await supabase
+        // Find flats strictly belonging to the guard's linked building/society matching any variant
+        const variants = getFlatNumberVariants(formData.flatNumber);
+        const { data: flats } = await supabase
           .from('flats')
           .select('id')
           .eq('society_id', activeSocietyId)
-          .eq('flat_number', formData.flatNumber.toUpperCase().replace(/[\s-]/g, ''))
-          .maybeSingle();
+          .in('flat_number', variants);
 
-        if (flat) {
+        if (flats && flats.length > 0) {
+          const flatIds = flats.map(f => f.id);
           const { data, error } = await supabase
             .from('pre_approvals')
             .select('*')
-            .eq('flat_id', flat.id)
+            .in('flat_id', flatIds)
             .eq('is_used', false);
           
           if (data) {
@@ -142,18 +143,20 @@ export const AddVisitor = () => {
 
         if (visErr) throw visErr;
 
-        // Find or create flat strictly under active guard building/society
+        // Find or create flat strictly under active guard building/society using variants
+        const rawFlatUpper = formData.flatNumber.toUpperCase().trim();
+        const variants = getFlatNumberVariants(rawFlatUpper);
         let { data: flat } = await supabase
           .from('flats')
           .select('id')
           .eq('society_id', activeSocietyId)
-          .eq('flat_number', formData.flatNumber)
+          .in('flat_number', variants)
           .maybeSingle();
 
         if (!flat) {
           const { data: newFlat, error: flatCreateErr } = await supabase
             .from('flats')
-            .insert([{ society_id: activeSocietyId, flat_number: formData.flatNumber }])
+            .insert([{ society_id: activeSocietyId, flat_number: rawFlatUpper }])
             .select()
             .single();
           if (flatCreateErr) throw flatCreateErr;
@@ -295,7 +298,7 @@ export const AddVisitor = () => {
                 type="text" 
                 placeholder="E.g. A-101" 
                 value={formData.flatNumber}
-                onChange={e => setFormData({...formData, flatNumber: e.target.value.toUpperCase().replace(/[\s-]/g, '')})}
+                onChange={e => setFormData({...formData, flatNumber: e.target.value.toUpperCase()})}
                 style={{ paddingLeft: 48 }}
                 required
                 disabled={selectedPass !== null}
