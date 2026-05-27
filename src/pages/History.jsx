@@ -70,7 +70,7 @@ export const History = () => {
           <img 
             src="/hexamad_logo.png" 
             alt="Hexamad Logo" 
-            style={{ height: '24px', width: 'auto', objectFit: 'contain' }} 
+            style={{ height: '36px', width: 'auto', objectFit: 'contain' }} 
           />
         </div>
 

@@ -13,7 +13,7 @@ export const LandingPage = () => {
         <img 
           src="/hexamad_logo.png" 
           alt="Hexamad Digital Logo" 
-          style={{ height: '70px', width: 'auto', marginBottom: 20, objectFit: 'contain' }} 
+          style={{ height: '130px', width: 'auto', marginBottom: 24, objectFit: 'contain' }} 
         />
         
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 16px', backgroundColor: 'rgba(13, 42, 106, 0.05)', borderRadius: 20, color: 'var(--primary-blue)', fontWeight: 700, fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 16 }}>

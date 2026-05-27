@@ -492,7 +492,7 @@ export const Dashboard = () => {
               <img 
                 src="/hexamad_logo.png" 
                 alt="Hexamad Logo" 
-                style={{ height: '28px', width: 'auto', objectFit: 'contain' }} 
+                style={{ height: '42px', width: 'auto', objectFit: 'contain' }} 
               />
               <span style={{ fontSize: '0.75rem', backgroundColor: 'var(--primary-blue)', color: 'white', padding: '2px 8px', borderRadius: 4, fontWeight: 700, textTransform: 'uppercase' }}>
                 Gatekeeper Station

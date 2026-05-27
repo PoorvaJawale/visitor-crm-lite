@@ -581,7 +581,7 @@ export const ResidentDashboard = () => {
             <img 
               src="/hexamad_logo.png" 
               alt="Hexamad Logo" 
-              style={{ height: '24px', width: 'auto', objectFit: 'contain' }} 
+              style={{ height: '42px', width: 'auto', objectFit: 'contain' }} 
             />
             <span style={{ fontSize: '0.8rem', backgroundColor: 'var(--primary-blue)', color: 'white', padding: '2px 8px', borderRadius: 4, fontWeight: 700, textTransform: 'uppercase' }}>
               {resident.role === 'owner' ? 'Owner' : resident.role === 'tenant' ? 'Tenant' : 'Family Member'}
