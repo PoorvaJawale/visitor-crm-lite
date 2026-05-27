@@ -184,7 +184,7 @@ export const LandingPage = () => {
       }}>
         <div><strong>© 2026 Hexamad Digital.</strong> All rights reserved.</div>
         <div style={{ fontSize: '0.75rem', marginTop: 4, opacity: 0.85 }}>Visitor Management CRM • Demo v1.0</div>
-        <div style={{ fontSize: '0.75rem', marginTop: 4, color: 'var(--primary-orange)', fontWeight: 700 }}>Designed & Developed by Poorva Jawale</div>
+        <div style={{ fontSize: '0.75rem', marginTop: 4, color: 'var(--primary-orange)', fontWeight: 700 }}>Designed & Developed by Poorva Jawale, Hexamad Digital</div>
       </div>
 
     </div>
