@@ -191,7 +191,7 @@ export const AddVisitor = () => {
         />
       )}
 
-      <div className="flex-between header" style={{ alignItems: 'center', display: 'flex', marginBottom: 20 }}>
+      <div className="flex-between header" style={{ alignItems: 'center', display: 'flex', borderBottom: '1px solid #f1f5f9', paddingBottom: 16, marginBottom: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button 
             type="button"
@@ -202,10 +202,15 @@ export const AddVisitor = () => {
             <FiArrowLeft size={24} />
           </button>
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.8rem', textAlign: 'left' }}>Register New Entry</h1>
-            <p style={{ margin: 0, textAlign: 'left' }}>Record credentials and dispatch approval requests</p>
+            <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, textAlign: 'left' }}>Register New Entry</h1>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)', textAlign: 'left' }}>Record credentials and dispatch approval requests</p>
           </div>
         </div>
+        <img 
+          src="/hexamad_logo.png" 
+          alt="Hexamad Logo" 
+          style={{ height: '24px', width: 'auto', objectFit: 'contain' }} 
+        />
       </div>
 
       {/* Real-time pre-approvals UI */}
@@ -372,6 +377,11 @@ export const AddVisitor = () => {
             Cancel
           </button>
         </form>
+      </div>
+      
+      {/* Simple Professional Footer */}
+      <div style={{ marginTop: 40, borderTop: '1px solid #f1f5f9', paddingTop: 16, paddingBottom: 16, fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'center' }}>
+        © 2026 Hexamad Digital
       </div>
     </div>
   );

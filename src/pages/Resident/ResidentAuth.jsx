@@ -280,8 +280,15 @@ export const ResidentAuth = () => {
 
   if (needsPropertyLink) {
     return (
-      <div className="container flex-center" style={{ backgroundColor: 'var(--primary-blue)', color: 'white', minHeight: '100vh' }}>
-        <div className="card animate-slide-up auth-container" style={{ color: 'var(--text-main)', padding: '40px 30px' }}>
+      <div className="container flex-center animate-slide-up" style={{ minHeight: '100vh', padding: '40px 20px', flexDirection: 'column', justifyContent: 'center' }}>
+        {/* Smaller Centered Hexamad Logo */}
+        <img 
+          src="/hexamad_logo.png" 
+          alt="Hexamad Digital Logo" 
+          style={{ height: '48px', width: 'auto', marginBottom: 24, objectFit: 'contain' }} 
+        />
+        
+        <div className="card auth-container" style={{ color: 'var(--text-main)', padding: '40px 30px', width: '100%' }}>
           {/* Back to Sign In */}
           <button 
             onClick={handleSignOut} 
@@ -417,13 +424,25 @@ export const ResidentAuth = () => {
             </span>
           </div>
         </div>
+
+        {/* Sign-in / Registration Footer */}
+        <div style={{ marginTop: 24, fontSize: '0.75rem', color: 'rgba(255,255,255,0.7)', fontWeight: 600, textAlign: 'center' }}>
+          © 2026 Hexamad Digital • Visitor Management CRM • v1.0
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="container flex-center" style={{ backgroundColor: 'var(--primary-blue)', color: 'white', minHeight: '100vh' }}>
-      <div className="card animate-slide-up auth-container" style={{ color: 'var(--text-main)', padding: '40px 30px' }}>
+    <div className="container flex-center animate-slide-up" style={{ minHeight: '100vh', padding: '40px 20px', flexDirection: 'column', justifyContent: 'center' }}>
+      {/* Smaller Centered Hexamad Logo */}
+      <img 
+        src="/hexamad_logo.png" 
+        alt="Hexamad Digital Logo" 
+        style={{ height: '48px', width: 'auto', marginBottom: 24, objectFit: 'contain' }} 
+      />
+
+      <div className="card auth-container" style={{ color: 'var(--text-main)', padding: '40px 30px', width: '100%' }}>
         {/* Back to SocioGate Switcher */}
         <button 
           onClick={() => navigate('/')} 
@@ -576,6 +595,11 @@ export const ResidentAuth = () => {
             </p>
           )}
         </div>
+      </div>
+
+      {/* Sign-in / Registration Footer */}
+      <div style={{ marginTop: 24, fontSize: '0.75rem', color: 'rgba(255,255,255,0.7)', fontWeight: 600, textAlign: 'center' }}>
+        © 2026 Hexamad Digital • Visitor Management CRM • v1.0
       </div>
     </div>
   );

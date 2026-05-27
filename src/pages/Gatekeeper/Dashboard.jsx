@@ -486,11 +486,18 @@ export const Dashboard = () => {
       <div className="container animate-slide-up" style={{ paddingBottom: '90px' }}>
         
         {/* Main Station Header */}
-        <div className="flex-between header" style={{ borderBottom: '1px solid #e5e7eb', paddingBottom: 16, marginBottom: 20 }}>
+        <div className="flex-between header" style={{ borderBottom: '1px solid #e5e7eb', paddingBottom: 16, marginBottom: 20, alignItems: 'center' }}>
           <div>
-            <span style={{ fontSize: '0.75rem', backgroundColor: 'var(--primary-blue)', color: 'white', padding: '2px 8px', borderRadius: 4, fontWeight: 700, textTransform: 'uppercase' }}>
-              Gatekeeper Station
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+              <img 
+                src="/hexamad_logo.png" 
+                alt="Hexamad Logo" 
+                style={{ height: '28px', width: 'auto', objectFit: 'contain' }} 
+              />
+              <span style={{ fontSize: '0.75rem', backgroundColor: 'var(--primary-blue)', color: 'white', padding: '2px 8px', borderRadius: 4, fontWeight: 700, textTransform: 'uppercase' }}>
+                Gatekeeper Station
+              </span>
+            </div>
             <h1 style={{ fontSize: '1.6rem', fontWeight: 800, marginTop: 4 }}>{activeSocietyName}</h1>
             <p style={{ margin: 0, marginTop: 2 }}>📍 Main Security Desk • {activeGuardName}</p>
           </div>
@@ -1018,6 +1025,11 @@ export const Dashboard = () => {
             )}
           </div>
         )}
+        
+        {/* Simple Professional Footer */}
+        <div style={{ marginTop: 40, borderTop: '1px solid #f1f5f9', paddingTop: 16, paddingBottom: 16, fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'center' }}>
+          © 2026 Hexamad Digital
+        </div>
       </div>
 
       {/* Persistent Bottom Navbar */}

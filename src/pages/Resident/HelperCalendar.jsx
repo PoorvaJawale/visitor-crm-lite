@@ -83,14 +83,21 @@ export const HelperCalendar = () => {
 
   return (
     <div className="container animate-slide-up">
-      <div className="header" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <button onClick={() => navigate('/resident/dash')} style={{ background: 'transparent', border: 'none', padding: 0, color: 'var(--text-main)', cursor: 'pointer' }}>
-          <FiArrowLeft size={24} />
-        </button>
-        <div>
-          <h1 style={{ margin: 0 }}>Staff Attendance</h1>
-          <p style={{ margin: 0 }}>Daily Helpers & Maids</p>
+      <div className="header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: 16, marginBottom: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <button onClick={() => navigate('/resident/dash')} style={{ background: 'transparent', border: 'none', padding: 0, color: 'var(--text-main)', cursor: 'pointer' }}>
+            <FiArrowLeft size={24} />
+          </button>
+          <div>
+            <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800 }}>Staff Attendance</h1>
+            <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>Daily Helpers & Maids</p>
+          </div>
         </div>
+        <img 
+          src="/hexamad_logo.png" 
+          alt="Hexamad Logo" 
+          style={{ height: '24px', width: 'auto', objectFit: 'contain' }} 
+        />
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
@@ -180,6 +187,11 @@ export const HelperCalendar = () => {
             <p style={{ color: 'var(--text-muted)' }}>No recent attendance logs.</p>
           </div>
         )}
+      </div>
+      
+      {/* Simple Professional Footer */}
+      <div style={{ marginTop: 40, borderTop: '1px solid #f1f5f9', paddingTop: 16, paddingBottom: 16, fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'center' }}>
+        © 2026 Hexamad Digital
       </div>
     </div>
   );

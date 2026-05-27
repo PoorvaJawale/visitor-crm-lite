@@ -129,8 +129,16 @@ export const GatekeeperAuth = () => {
   };
 
   return (
-    <div className="container flex-center animate-slide-up" style={{ minHeight: '100vh', padding: '20px' }}>
-      <div className="auth-container card" style={{ padding: '32px 28px', maxWidth: '450px', border: '1px solid rgba(13, 42, 106, 0.08)' }}>
+    <div className="container flex-center animate-slide-up" style={{ minHeight: '100vh', padding: '40px 20px', flexDirection: 'column', justifyContent: 'center' }}>
+      
+      {/* Smaller Centered Hexamad Logo Above Auth Card */}
+      <img 
+        src="/hexamad_logo.png" 
+        alt="Hexamad Digital Logo" 
+        style={{ height: '48px', width: 'auto', marginBottom: 24, objectFit: 'contain' }} 
+      />
+
+      <div className="auth-container card" style={{ padding: '32px 28px', maxWidth: '450px', border: '1px solid rgba(13, 42, 106, 0.08)', width: '100%' }}>
         
         {/* Back to SocioGate Switcher */}
         <button 
@@ -319,6 +327,11 @@ export const GatekeeperAuth = () => {
             </button>
           </form>
         )}
+      </div>
+
+      {/* Sign-in / Registration Footer */}
+      <div style={{ marginTop: 24, fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'center' }}>
+        © 2026 Hexamad Digital • Visitor Management CRM • v1.0
       </div>
     </div>
   );

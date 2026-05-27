@@ -54,7 +54,7 @@ export const History = () => {
   return (
     <>
       <div className="container animate-slide-up">
-        <div className="flex-between header" style={{ alignItems: 'center', display: 'flex' }}>
+        <div className="flex-between header" style={{ alignItems: 'center', display: 'flex', borderBottom: '1px solid #f1f5f9', paddingBottom: 16, marginBottom: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button 
               onClick={() => navigate('/gatekeeper')} 
@@ -64,9 +64,14 @@ export const History = () => {
               <FiArrowLeft size={24} />
             </button>
             <div>
-              <h1 style={{ margin: 0, fontSize: '1.8rem' }}>Global History</h1>
+              <h1 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800 }}>Global History</h1>
             </div>
           </div>
+          <img 
+            src="/hexamad_logo.png" 
+            alt="Hexamad Logo" 
+            style={{ height: '24px', width: 'auto', objectFit: 'contain' }} 
+          />
         </div>
 
         <div className="card" style={{ padding: '16px', display: 'flex', gap: 12, marginBottom: 24 }}>
@@ -124,6 +129,11 @@ export const History = () => {
               </div>
             </div>
           ))}
+        </div>
+        
+        {/* Simple Professional Footer */}
+        <div style={{ marginTop: 40, borderTop: '1px solid #f1f5f9', paddingTop: 16, paddingBottom: 16, fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'center' }}>
+          © 2026 Hexamad Digital
         </div>
       </div>
 

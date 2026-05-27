@@ -9,7 +9,13 @@ export const LandingPage = () => {
     <div className="container flex-center animate-slide-up" style={{ minHeight: '100vh', padding: '40px 20px', justifyContent: 'center' }}>
       
       {/* Branding Header Area */}
-      <div className="text-center" style={{ marginBottom: 40, maxWidth: '640px' }}>
+      <div className="text-center" style={{ marginBottom: 30, maxWidth: '640px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <img 
+          src="/hexamad_logo.png" 
+          alt="Hexamad Digital Logo" 
+          style={{ height: '70px', width: 'auto', marginBottom: 20, objectFit: 'contain' }} 
+        />
+        
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 16px', backgroundColor: 'rgba(13, 42, 106, 0.05)', borderRadius: 20, color: 'var(--primary-blue)', fontWeight: 700, fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 16 }}>
           <FiActivity size={14} /> Smart Entrance CRM System
         </div>
@@ -165,12 +171,20 @@ export const LandingPage = () => {
       </div>
 
       {/* Footer Branding Badge */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-        <span>SocioGate Secure</span>
-        <span style={{ opacity: 0.5 }}>•</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}><FiClock /> Real-time Database Sync</span>
-        <span style={{ opacity: 0.5 }}>•</span>
-        <span>Version 1.0.0</span>
+      <div className="text-center" style={{ 
+        marginTop: 20, 
+        paddingTop: 24, 
+        borderTop: '1px solid rgba(13, 42, 106, 0.08)', 
+        width: '100%', 
+        maxWidth: '820px',
+        fontSize: '0.8rem', 
+        color: 'var(--text-muted)', 
+        fontWeight: 500,
+        lineHeight: 1.6
+      }}>
+        <div><strong>© 2026 Hexamad Digital.</strong> All rights reserved.</div>
+        <div style={{ fontSize: '0.75rem', marginTop: 4, opacity: 0.85 }}>Visitor Management CRM • Demo v1.0</div>
+        <div style={{ fontSize: '0.75rem', marginTop: 4, color: 'var(--primary-orange)', fontWeight: 700 }}>Designed & Developed by Poorva Jawale</div>
       </div>
 
     </div>
