@@ -135,7 +135,7 @@ export const GatekeeperAuth = () => {
       <img 
         src="/hexamad_logo.png" 
         alt="Hexamad Digital Logo" 
-        style={{ height: '85px', width: 'auto', marginBottom: 24, objectFit: 'contain' }} 
+        style={{ height: '115px', width: 'auto', marginBottom: 24, objectFit: 'contain' }} 
       />
 
       <div className="auth-container card" style={{ padding: '32px 28px', maxWidth: '450px', border: '1px solid rgba(13, 42, 106, 0.08)', width: '100%' }}>

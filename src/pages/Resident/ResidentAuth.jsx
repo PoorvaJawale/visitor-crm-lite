@@ -285,7 +285,7 @@ export const ResidentAuth = () => {
         <img 
           src="/hexamad_logo.png" 
           alt="Hexamad Digital Logo" 
-          style={{ height: '85px', width: 'auto', marginBottom: 24, objectFit: 'contain' }} 
+          style={{ height: '115px', width: 'auto', marginBottom: 24, objectFit: 'contain' }} 
         />
         
         <div className="card auth-container" style={{ color: 'var(--text-main)', padding: '40px 30px', width: '100%' }}>
@@ -439,7 +439,7 @@ export const ResidentAuth = () => {
       <img 
         src="/hexamad_logo.png" 
         alt="Hexamad Digital Logo" 
-        style={{ height: '85px', width: 'auto', marginBottom: 24, objectFit: 'contain' }} 
+        style={{ height: '115px', width: 'auto', marginBottom: 24, objectFit: 'contain' }} 
       />
 
       <div className="card auth-container" style={{ color: 'var(--text-main)', padding: '40px 30px', width: '100%' }}>
